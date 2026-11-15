@@ -1,5 +1,6 @@
 #include "Controls/ControlsSubsystem.h"
 #include "Controls/PlayerSettingsSave.h"
+#include "Blueprint/UserWidget.h"
 #include "Debug/DebugDisplay.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/Engine.h"
@@ -327,6 +328,34 @@ FKey UControlsSubsystem::GetKey(FName Id, ControlsRules::ESlot Slot) const
 	const FPlayerKeyMapping* Mapping = Profile ? ControlsFindMapping(*Profile, Id, ControlsSlotToEngine(Slot)) : nullptr;
 
 	return Mapping ? Mapping->GetCurrentKey() : FKey();
+}
+
+bool UControlsSubsystem::IsKeyOf(FName Id, const FKey& Key, const FKey& DefaultKey) const
+{
+	const UEnhancedInputUserSettings* InputSettings = GetInputSettings();
+	const UEnhancedPlayerMappableKeyProfile* Profile = InputSettings ? InputSettings->GetActiveKeyProfile() : nullptr;
+	const FPlayerKeyMapping* First = Profile ? ControlsFindMapping(*Profile, Id, EPlayerMappableKeySlot::First) : nullptr;
+	const FPlayerKeyMapping* Second = Profile ? ControlsFindMapping(*Profile, Id, EPlayerMappableKeySlot::Second) : nullptr;
+
+	// A line the settings do not know (they are off, or the id is wrong): the default key decides.
+	if (!First && !Second)
+	{
+		return ControlsRules::IsKeyOfLine(Key, nullptr, DefaultKey);
+	}
+
+	ControlsRules::FRow Row;
+	Row.Id = Id;
+	Row.Primary = First ? First->GetCurrentKey() : FKey();
+	Row.Alternate = Second ? Second->GetCurrentKey() : FKey();
+
+	return ControlsRules::IsKeyOfLine(Key, &Row, DefaultKey);
+}
+
+bool UControlsSubsystem::WidgetKeyIs(const UUserWidget* Widget, FName Id, const FKey& Key, const FKey& DefaultKey)
+{
+	const UControlsSubsystem* Controls = Widget ? ULocalPlayer::GetSubsystem<UControlsSubsystem>(Widget->GetOwningLocalPlayer()) : nullptr;
+
+	return Controls ? Controls->IsKeyOf(Id, Key, DefaultKey) : ControlsRules::IsKeyOfLine(Key, nullptr, DefaultKey);
 }
 
 FString UControlsSubsystem::GetKeyText(FName Id) const

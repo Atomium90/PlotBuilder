@@ -1,5 +1,7 @@
 #include "ShopWidget.h"
 #include "CartLineWidget.h"
+#include "Controls/ControlIds.h"
+#include "Controls/ControlsSubsystem.h"
 #include "ShopCategoryButton.h"
 #include "ShopRowWidget.h"
 #include "UIStyle.h"
@@ -426,9 +428,12 @@ FReply UShopWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent
 	// The focus sits on the text inside the box, so ask for descendants as well.
 	const bool bTyping = SearchBox && (SearchBox->HasKeyboardFocus() || SearchBox->HasFocusedDescendants());
 
+	// The key that opens the shop closes it: B by default, and whatever the player chose for it.
+	const bool bShopKey = UControlsSubsystem::WidgetKeyIs(this, ControlIds::Shop(), Key, EKeys::B);
+
 	// The key that opened the menu may still be held. Its auto-repeat must not close the menu again: the controller
 	// would see the key as a new press and reopen it, and the screen would flicker for as long as the key is down.
-	if (InKeyEvent.IsRepeat() && !bTyping && (Key == EKeys::Escape || Key == EKeys::B))
+	if (InKeyEvent.IsRepeat() && !bTyping && (Key == EKeys::Escape || bShopKey))
 	{
 		return FReply::Handled();
 	}
@@ -448,8 +453,8 @@ FReply UShopWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent
 		return FReply::Handled();
 	}
 
-	// B closes the shop it opened, except while a letter is being typed in the search field.
-	if (!bTyping && Key == EKeys::B)
+	// The shop key closes the shop it opened, except while a letter is being typed in the search field.
+	if (!bTyping && bShopKey)
 	{
 		Close();
 		return FReply::Handled();

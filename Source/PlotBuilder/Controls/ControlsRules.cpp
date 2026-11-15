@@ -149,6 +149,21 @@ namespace ControlsRules
 		return Count;
 	}
 
+	bool IsKeyOfLine(const FKey& Key, const FRow* Row, const FKey& DefaultKey)
+	{
+		if (!Key.IsValid())
+		{
+			return false;
+		}
+
+		if (!Row)
+		{
+			return Key == DefaultKey;
+		}
+
+		return Row->Primary == Key || Row->Alternate == Key;
+	}
+
 	bool IsReserved(const FKey& Key, const TArray<FKey>& ConsoleKeys)
 	{
 		return Key == EKeys::Tilde || Key == EKeys::Escape || ConsoleKeys.Contains(Key);

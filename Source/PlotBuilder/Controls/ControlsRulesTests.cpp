@@ -265,6 +265,30 @@ bool FPBControlsRulesConsoleKeyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// A screen that closes on the key of its action follows the line: the keys it has now, the default key when the line is unknown, nothing when the line has no key.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBControlsRulesCloseKeyTest, "PlotBuilder.Controls.Rules.CloseKey", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBControlsRulesCloseKeyTest::RunTest(const FString& Parameters)
+{
+	using namespace ControlsRules;
+
+	const FRow Remapped = PBControlsRulesTests::MakeRow(TEXT("Shop"), EKeys::K);
+	TestTrue(TEXT("the new key closes"), IsKeyOfLine(EKeys::K, &Remapped, EKeys::B));
+	TestFalse(TEXT("the old default no longer does"), IsKeyOfLine(EKeys::B, &Remapped, EKeys::B));
+
+	const FRow TwoKeys = PBControlsRulesTests::MakeRow(TEXT("Shop"), EKeys::B, EKeys::Enter);
+	TestTrue(TEXT("the alternate key closes too"), IsKeyOfLine(EKeys::Enter, &TwoKeys, EKeys::B));
+	TestTrue(TEXT("and so does the primary"), IsKeyOfLine(EKeys::B, &TwoKeys, EKeys::B));
+
+	const FRow NoKey = PBControlsRulesTests::MakeRow(TEXT("Shop"), FKey());
+	TestFalse(TEXT("a line with no key never matches, even the default"), IsKeyOfLine(EKeys::B, &NoKey, EKeys::B));
+	TestFalse(TEXT("and an invalid key matches nothing"), IsKeyOfLine(FKey(), &NoKey, FKey()));
+
+	TestTrue(TEXT("an unknown line is the default key"), IsKeyOfLine(EKeys::B, nullptr, EKeys::B));
+	TestFalse(TEXT("and not another key"), IsKeyOfLine(EKeys::K, nullptr, EKeys::B));
+
+	return true;
+}
+
 // The look factor is 4 to the power of (2 * slider - 1): 0.25 at 0, 0.5 at a quarter, 1 in the middle, 2 at three quarters, 4 at 1.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBControlsRulesLookScaleTest, "PlotBuilder.Controls.Rules.LookScale", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FPBControlsRulesLookScaleTest::RunTest(const FString& Parameters)

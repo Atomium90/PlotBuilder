@@ -9,6 +9,7 @@ class APlayerController;
 class UEnhancedInputUserSettings;
 class UInputMappingContext;
 class UPlayerSettingsSave;
+class UUserWidget;
 
 DECLARE_MULTICAST_DELEGATE(FOnControlsChanged);
 
@@ -83,6 +84,15 @@ public:
 
 	/** The key a line has in a slot (invalid: none, or no such line). For the screens that print a key. */
 	FKey GetKey(FName Id, ControlsRules::ESlot Slot = ControlsRules::ESlot::Primary) const;
+
+	/**
+	 *  True if Key is one of the keys the line has now (ControlsRules::IsKeyOfLine). DefaultKey answers for a line the settings do not
+	 *  know. For the screens that close on the key of their action.
+	 */
+	bool IsKeyOf(FName Id, const FKey& Key, const FKey& DefaultKey) const;
+
+	/** The same question for a widget: it asks the subsystem of the widget's player, and the default key answers when there is none. */
+	static bool WidgetKeyIs(const UUserWidget* Widget, FName Id, const FKey& Key, const FKey& DefaultKey);
 
 	/** The short name of the first key the line has ("B", "Left click"), empty when it has none. For the footers and hints. */
 	FString GetKeyText(FName Id) const;

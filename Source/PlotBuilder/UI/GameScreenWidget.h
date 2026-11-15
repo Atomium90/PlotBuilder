@@ -50,6 +50,16 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Screen")
 	FKey CloseKey;
 
+	/**
+	 *  The remappable line (UControlsSubsystem) whose keys close the screen, so it closes with the key its action has now, remapped or not.
+	 *  CloseKey is then the default key, used when the line is not known. None (the default) closes on CloseKey alone.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Screen")
+	FName CloseAction;
+
+	/** Whether this key is the one that closes the screen besides Escape: the key of CloseAction, or CloseKey. */
+	bool IsCloseKey(const FKey& Key) const;
+
 	/** Escape closes the screen. Off for a screen that treats Escape as one of its own answers (the leave card: Escape means stay). */
 	UPROPERTY(EditDefaultsOnly, Category = "Screen")
 	bool bCloseOnEscape = true;

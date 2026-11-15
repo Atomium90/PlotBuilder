@@ -1,5 +1,7 @@
 #include "MissionNotebookWidget.h"
 #include "ContractChipWidget.h"
+#include "Controls/ControlIds.h"
+#include "Controls/ControlsSubsystem.h"
 #include "DebriefStepWidget.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
@@ -65,8 +67,9 @@ void UNotebookSectionWidget::SetSection(const FNotebookSection& Section)
 UMissionNotebookWidget::UMissionNotebookWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	// N opens it, so N closes it too (Escape does as for every screen).
+	// The key that opens it closes it too, N by default and whatever the player chose for it (Escape does as for every screen).
 	CloseKey = EKeys::N;
+	CloseAction = ControlIds::Notebook();
 }
 
 void UMissionNotebookWidget::OnScreenOpened()
@@ -224,12 +227,15 @@ FReply ULeaveConfirmWidget::NativeOnKeyDown(const FGeometry& InGeometry, const F
 {
 	const FKey Key = InKeyEvent.GetKey();
 
-	if (Key == EKeys::Escape || Key == EKeys::E)
+	// Leaving is the key of Interact (E by default), the one that opened the card at the truck.
+	const bool bLeaveKey = UControlsSubsystem::WidgetKeyIs(this, ControlIds::Interact(), Key, EKeys::E);
+
+	if (Key == EKeys::Escape || bLeaveKey)
 	{
-		// The key that opened the card (E at the truck) may still be held: its auto-repeat answers nothing.
+		// The key that opened the card may still be held: its auto-repeat answers nothing.
 		if (!InKeyEvent.IsRepeat())
 		{
-			if (Key == EKeys::E)
+			if (bLeaveKey)
 			{
 				HandleLeave();
 			}

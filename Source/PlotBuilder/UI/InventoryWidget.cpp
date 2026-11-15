@@ -1,5 +1,7 @@
 #include "InventoryWidget.h"
 #include "ItemSlotWidget.h"
+#include "Controls/ControlIds.h"
+#include "Controls/ControlsSubsystem.h"
 #include "UIStyle.h"
 #include "Components/TextBlock.h"
 #include "Components/UniformGridPanel.h"
@@ -159,7 +161,8 @@ FReply UInventoryWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKey
 {
 	const FKey Key = InKeyEvent.GetKey();
 
-	if (Key == EKeys::Escape || Key == EKeys::I)
+	// The key that opens the bag closes it: I by default, and whatever the player chose for it.
+	if (Key == EKeys::Escape || UControlsSubsystem::WidgetKeyIs(this, ControlIds::Bag(), Key, EKeys::I))
 	{
 		// The key that opened the bag may still be held: its auto-repeat must not close it again (see UShopWidget).
 		if (!InKeyEvent.IsRepeat())

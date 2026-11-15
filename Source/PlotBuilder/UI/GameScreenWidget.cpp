@@ -1,4 +1,5 @@
 #include "GameScreenWidget.h"
+#include "Controls/ControlsSubsystem.h"
 #include "Input/Events.h"
 
 void UGameScreenWidget::NativeOnInitialized()
@@ -9,10 +10,20 @@ void UGameScreenWidget::NativeOnInitialized()
 	SetIsFocusable(true);
 }
 
+bool UGameScreenWidget::IsCloseKey(const FKey& Key) const
+{
+	if (!CloseAction.IsNone())
+	{
+		return UControlsSubsystem::WidgetKeyIs(this, CloseAction, Key, CloseKey);
+	}
+
+	return CloseKey.IsValid() && Key == CloseKey;
+}
+
 FReply UGameScreenWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
 {
 	const FKey Key = InKeyEvent.GetKey();
-	const bool bIsCloseKey = (bCloseOnEscape && Key == EKeys::Escape) || (CloseKey.IsValid() && Key == CloseKey);
+	const bool bIsCloseKey = (bCloseOnEscape && Key == EKeys::Escape) || IsCloseKey(Key);
 
 	if (bIsCloseKey)
 	{

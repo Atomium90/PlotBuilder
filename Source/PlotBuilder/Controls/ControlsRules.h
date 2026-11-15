@@ -89,6 +89,12 @@ namespace ControlsRules
 	/** How many lines the player can change have no key at all. The footer reads "2 actions have no key". */
 	int32 CountWithoutKey(const TArray<FRow>& Rows);
 
+	/**
+	 *  Whether Key is one of the keys of a line: how a screen that closes on the key of its action decides. Row is null for a line that is not
+	 *  known (the user settings are off), and then the default key decides. A known line that has no key matches nothing: Escape still closes.
+	 */
+	bool IsKeyOfLine(const FKey& Key, const FRow* Row, const FKey& DefaultKey);
+
 	/** The key belongs to the game and no action can take it: Escape, the tilde, and the console keys of this machine. */
 	bool IsReserved(const FKey& Key, const TArray<FKey>& ConsoleKeys = TArray<FKey>());
 

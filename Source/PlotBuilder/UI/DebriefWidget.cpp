@@ -1,5 +1,6 @@
 #include "DebriefWidget.h"
 #include "DebriefStepWidget.h"
+#include "Controls/ControlIds.h"
 #include "Components/Border.h"
 #include "Components/PanelWidget.h"
 #include "Components/TextBlock.h"
@@ -19,8 +20,9 @@ namespace
 UDebriefWidget::UDebriefWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	// E is the "Continue" of the screen; Escape closes it too (UGameScreenWidget).
+	// The key of Interact (E by default) is the "Continue" of the screen, remapped or not; Escape closes it too (UGameScreenWidget).
 	CloseKey = EKeys::E;
+	CloseAction = ControlIds::Interact();
 }
 
 FReply UDebriefWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent)
