@@ -17,6 +17,7 @@
 #include "Flow/GameFlowSubsystem.h"
 #include "GameFramework/PlayerController.h"
 #include "Interaction/HotbarComponent.h"
+#include "Kismet/GameplayStatics.h"
 #include "PlotBuilder.h"
 #include "Progress/ProgressSubsystem.h"
 
@@ -26,6 +27,7 @@ const FName UGameHUDWidget::TerminalMenuName(TEXT("Terminal"));
 const FName UGameHUDWidget::DebriefMenuName(TEXT("Debrief"));
 const FName UGameHUDWidget::NotebookMenuName(TEXT("Notebook"));
 const FName UGameHUDWidget::LeaveMenuName(TEXT("Leave"));
+const FName UGameHUDWidget::PauseMenuName(TEXT("Pause"));
 
 UGameHUDWidget* UGameHUDWidget::Find(const UObject* WorldContext)
 {
@@ -47,7 +49,7 @@ void UGameHUDWidget::NativeOnInitialized()
 	InventoryMenu->OnCloseRequested.AddUniqueDynamic(this, &UGameHUDWidget::HandleCloseRequested);
 
 	// The screens of the contract loop.
-	for (UGameScreenWidget* Screen : {static_cast<UGameScreenWidget*>(TerminalMenu), static_cast<UGameScreenWidget*>(DebriefMenu), static_cast<UGameScreenWidget*>(NotebookMenu), static_cast<UGameScreenWidget*>(LeaveMenu)})
+	for (UGameScreenWidget* Screen : {static_cast<UGameScreenWidget*>(TerminalMenu), static_cast<UGameScreenWidget*>(DebriefMenu), static_cast<UGameScreenWidget*>(NotebookMenu), static_cast<UGameScreenWidget*>(LeaveMenu), PauseMenu.Get()})
 	{
 		if (Screen)
 		{
@@ -87,6 +89,13 @@ void UGameHUDWidget::NativeConstruct()
 void UGameHUDWidget::NativeDestruct()
 {
 	Unbind();
+
+	// A level change while a pausing screen is open (Back to the warehouse, Quit) must not carry the pause into the next level.
+	if (bPausedByScreen)
+	{
+		UGameplayStatics::SetGamePaused(this, false);
+		bPausedByScreen = false;
+	}
 
 	if (FocusCard)
 	{
@@ -203,6 +212,11 @@ UUserWidget* UGameHUDWidget::FindScreen(FName Menu) const
 	if (Menu == LeaveMenuName)
 	{
 		return LeaveMenu;
+	}
+
+	if (Menu == PauseMenuName)
+	{
+		return PauseMenu;
 	}
 
 	return nullptr;
@@ -328,6 +342,15 @@ void UGameHUDWidget::OpenMenu(FName Menu)
 	Controller->bShowMouseCursor = true;
 	Controller->SetIgnoreMoveInput(true);
 	Controller->SetIgnoreLookInput(true);
+
+	// The pause menu stops the world. Its widgets keep running (UMG ticks with the real clock), the game's timers and physics do not.
+	const UGameScreenWidget* GameScreen = Cast<UGameScreenWidget>(Screen);
+
+	if (GameScreen && GameScreen->PausesGame())
+	{
+		UGameplayStatics::SetGamePaused(this, true);
+		bPausedByScreen = true;
+	}
 }
 
 void UGameHUDWidget::CloseMenu()
@@ -354,6 +377,12 @@ void UGameHUDWidget::CloseMenu()
 	if (UHotbarComponent* Source = FindHotbar())
 	{
 		Source->ReturnCursorSlot();
+	}
+
+	if (bPausedByScreen)
+	{
+		UGameplayStatics::SetGamePaused(this, false);
+		bPausedByScreen = false;
 	}
 
 	if (APlayerController* Controller = GetOwningPlayer())

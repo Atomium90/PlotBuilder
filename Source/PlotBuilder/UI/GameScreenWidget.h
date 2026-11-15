@@ -34,7 +34,14 @@ public:
 	/** The HUD is about to hide the screen. */
 	virtual void OnScreenClosed() {}
 
+	/** The game stands still while this screen is open (the pause menu). The HUD pauses and resumes it with the screen, next to the input mode. */
+	bool PausesGame() const { return bPausesGame; }
+
 protected:
+
+	UPROPERTY(EditDefaultsOnly, Category = "Screen")
+	bool bPausesGame = false;
+
 
 	virtual void NativeOnInitialized() override;
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;

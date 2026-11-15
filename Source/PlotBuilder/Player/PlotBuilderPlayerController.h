@@ -39,6 +39,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Input|Actions")
 	TObjectPtr<UInputAction> ToggleNotebookAction;
 
+	/** Opens the pause menu (Escape). Bound here, in C++, like the notebook. While a screen is open the screen reads Escape itself and this does not fire. */
+	UPROPERTY(EditAnywhere, Category = "Input|Actions")
+	TObjectPtr<UInputAction> PauseAction;
+
 	/** Mobile controls widget to spawn */
 	UPROPERTY(EditAnywhere, Category="Input|Touch Controls")
 	TSubclassOf<UUserWidget> MobileControlsWidgetClass;
@@ -62,4 +66,7 @@ protected:
 
 	/** The notebook key was pressed. */
 	void OnToggleNotebook();
+
+	/** The pause key was pressed. */
+	void OnPause();
 };

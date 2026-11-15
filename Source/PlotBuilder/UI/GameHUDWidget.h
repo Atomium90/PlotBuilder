@@ -8,6 +8,7 @@ class UControlsHintWidget;
 class UCursorStackWidget;
 class UDebriefWidget;
 class UFocusCardWidget;
+class UGameScreenWidget;
 class UHotbarComponent;
 class UInventoryWidget;
 class ULeaveConfirmWidget;
@@ -45,6 +46,7 @@ public:
 	static const FName DebriefMenuName;
 	static const FName NotebookMenuName;
 	static const FName LeaveMenuName;
+	static const FName PauseMenuName;
 
 	/** The HUD of the first local player in WorldContext's world, or nullptr (no HUD yet, or a world without one). Not for per-frame use. */
 	static UGameHUDWidget* Find(const UObject* WorldContext);
@@ -126,6 +128,13 @@ protected:
 	TObjectPtr<ULeaveConfirmWidget> LeaveMenu;
 
 	/**
+	 *  The pause menu (Escape). Optional. Any screen can be put here: one that says bPausesGame stops the game while it is open, and
+	 *  the HUD resumes it when it closes, whichever way it closes.
+	 */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UGameScreenWidget> PauseMenu;
+
+	/**
 	 *  The card of the thing under the crosshair (WBP_FocusCard). The HUD makes one when it is built and puts it over the game, so the
 	 *  Blueprint of the HUD does not have to hold it. Empty means no card.
 	 */
@@ -160,6 +169,9 @@ private:
 
 	/** Which menu is open now, or none. */
 	FName CurrentMenu;
+
+	/** This HUD stopped the game for the open screen, and owes it a resume. */
+	bool bPausedByScreen = false;
 
 	UPROPERTY()
 	TObjectPtr<UHotbarComponent> Hotbar;

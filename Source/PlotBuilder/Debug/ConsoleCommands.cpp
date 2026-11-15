@@ -1077,3 +1077,17 @@ static FAutoConsoleCommandWithWorldAndArgs PbControlsCommand(
 
 		Controls->ShowOnScreen(15.f);
 	}));
+
+static FAutoConsoleCommandWithWorldAndArgs PbPauseCommand(
+	TEXT("pb.Pause"),
+	TEXT("pb.Pause - opens the pause menu, or closes it if it is open (what Escape does), for the maps and the moments where Escape is not at hand (the editor's play session stops on it)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& /*Args*/, UWorld* World)
+	{
+		if (UGameHUDWidget* Hud = UGameHUDWidget::Find(World))
+		{
+			Hud->ToggleMenu(UGameHUDWidget::PauseMenuName);
+			return;
+		}
+
+		UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Pause: no HUD in this world"));
+	}));

@@ -7,6 +7,7 @@
 #include "Engine/LocalPlayer.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
+#include "Controls/ControlsRules.h"
 #include "Controls/ControlsSubsystem.h"
 #include "UI/GameHUDWidget.h"
 #include "PlotBuilderCameraManager.h"
@@ -83,11 +84,16 @@ void APlotBuilderPlayerController::SetupInputComponent()
 		}
 
 		// Started, not Triggered: one press opens or closes the notebook once, a held key does nothing more.
-		if (ToggleNotebookAction)
+		if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(InputComponent))
 		{
-			if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(InputComponent))
+			if (ToggleNotebookAction)
 			{
 				EnhancedInput->BindAction(ToggleNotebookAction, ETriggerEvent::Started, this, &APlotBuilderPlayerController::OnToggleNotebook);
+			}
+
+			if (PauseAction)
+			{
+				EnhancedInput->BindAction(PauseAction, ETriggerEvent::Started, this, &APlotBuilderPlayerController::OnPause);
 			}
 		}
 	}
@@ -100,6 +106,35 @@ void APlotBuilderPlayerController::OnToggleNotebook()
 	if (UGameHUDWidget* Hud = UGameHUDWidget::Find(this))
 	{
 		Hud->ToggleMenu(UGameHUDWidget::NotebookMenuName);
+	}
+}
+
+void APlotBuilderPlayerController::OnPause()
+{
+	UGameHUDWidget* Hud = UGameHUDWidget::Find(this);
+
+	if (!Hud)
+	{
+		return;
+	}
+
+	// While a screen is open it reads Escape itself and this does not fire; the rules still decide, so there is one answer to "what does Escape do".
+	ControlsRules::FEscapeState State;
+	State.bPauseOpen = Hud->GetCurrentMenu() == UGameHUDWidget::PauseMenuName;
+	State.bOtherScreenOpen = Hud->IsMenuOpen() && !State.bPauseOpen;
+
+	switch (ControlsRules::ResolveEscape(State))
+	{
+	case ControlsRules::EEscapeAction::OpenPause:
+		Hud->OpenMenu(UGameHUDWidget::PauseMenuName);
+		break;
+
+	case ControlsRules::EEscapeAction::ResumeGame:
+		Hud->CloseMenu();
+		break;
+
+	default:
+		break;
 	}
 }
 
