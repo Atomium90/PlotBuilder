@@ -28,7 +28,7 @@ namespace ControlsRules
 		}
 	}
 
-	FBindCheck CheckBind(const TArray<FRow>& Rows, const TArray<FSharedPair>& Shared, FName RowId, ESlot Slot, const FKey& NewKey)
+	FBindCheck CheckBind(const TArray<FRow>& Rows, const TArray<FSharedPair>& Shared, FName RowId, ESlot Slot, const FKey& NewKey, const TArray<FKey>& ConsoleKeys)
 	{
 		FBindCheck Check;
 
@@ -57,7 +57,7 @@ namespace ControlsRules
 			return Check;
 		}
 
-		if (IsReserved(NewKey))
+		if (IsReserved(NewKey, ConsoleKeys))
 		{
 			Check.Result = EBindResult::Reserved;
 			return Check;
@@ -149,14 +149,14 @@ namespace ControlsRules
 		return Count;
 	}
 
-	bool IsReserved(const FKey& Key)
+	bool IsReserved(const FKey& Key, const TArray<FKey>& ConsoleKeys)
 	{
-		return Key == EKeys::Tilde || Key == EKeys::Escape;
+		return Key == EKeys::Tilde || Key == EKeys::Escape || ConsoleKeys.Contains(Key);
 	}
 
-	FString ReservedFor(const FKey& Key)
+	FString ReservedFor(const FKey& Key, const TArray<FKey>& ConsoleKeys)
 	{
-		if (Key == EKeys::Tilde)
+		if (Key == EKeys::Tilde || ConsoleKeys.Contains(Key))
 		{
 			return TEXT("the console");
 		}

@@ -93,8 +93,11 @@ public:
 	/** How many lines the player can change have no key at all. */
 	int32 CountWithoutKey() const;
 
-	/** What would happen if this slot got this key. Changes nothing. An invalid key clears the slot. */
+	/** What would happen if this slot got this key. Changes nothing. An invalid key clears the slot. The keys that open the console on this machine are reserved. */
 	ControlsRules::FBindCheck CheckBind(FName Id, ControlsRules::ESlot Slot, const FKey& Key) const;
+
+	/** What keeps a reserved key ("the console", "pause and cancel"), for the refusal message. Empty if the key is not reserved. */
+	FString ReservedFor(const FKey& Key) const;
 
 	/** Gives the slot the key if the rules allow it, and saves. On a conflict nothing changes: the screen then offers SwapKeys. */
 	ControlsRules::FBindCheck TryBind(FName Id, ControlsRules::ESlot Slot, const FKey& Key);

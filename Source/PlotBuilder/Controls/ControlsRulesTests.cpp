@@ -245,6 +245,26 @@ bool FPBControlsRulesEscapeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// The console keys of the machine (the engine adds the one of the keyboard layout) are kept like the tilde, and only when the list says so.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBControlsRulesConsoleKeyTest, "PlotBuilder.Controls.Rules.ConsoleKey", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBControlsRulesConsoleKeyTest::RunTest(const FString& Parameters)
+{
+	using namespace ControlsRules;
+
+	const TArray<FRow> Rows = PBControlsRulesTests::MakeRows();
+	const TArray<FSharedPair> Shared = PBControlsRulesTests::MakeShared();
+	const FName MoveLeft(TEXT("MoveLeft"));
+	const TArray<FKey> ConsoleKeys = { EKeys::Tilde, EKeys::Apostrophe };
+
+	TestTrue(TEXT("without the list, the apostrophe is a free key"), CheckBind(Rows, Shared, MoveLeft, ESlot::Alternate, EKeys::Apostrophe).Result == EBindResult::Ok);
+	TestTrue(TEXT("with the list, it is reserved"), CheckBind(Rows, Shared, MoveLeft, ESlot::Alternate, EKeys::Apostrophe, ConsoleKeys).Result == EBindResult::Reserved);
+	TestEqual(TEXT("and it is reserved for the console"), ReservedFor(EKeys::Apostrophe, ConsoleKeys), FString(TEXT("the console")));
+	TestTrue(TEXT("the tilde is reserved even with no list"), CheckBind(Rows, Shared, MoveLeft, ESlot::Alternate, EKeys::Tilde).Result == EBindResult::Reserved);
+	TestTrue(TEXT("a key that is not in the list stays free"), CheckBind(Rows, Shared, MoveLeft, ESlot::Alternate, EKeys::G, ConsoleKeys).Result == EBindResult::Ok);
+
+	return true;
+}
+
 // The look factor is 4 to the power of (2 * slider - 1): 0.25 at 0, 0.5 at a quarter, 1 in the middle, 2 at three quarters, 4 at 1.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBControlsRulesLookScaleTest, "PlotBuilder.Controls.Rules.LookScale", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FPBControlsRulesLookScaleTest::RunTest(const FString& Parameters)

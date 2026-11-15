@@ -70,8 +70,12 @@ namespace ControlsRules
 		bool bCanSwap = false;
 	};
 
-	/** What happens if this slot of this line is given NewKey (an invalid key clears the slot). Changes nothing. */
-	FBindCheck CheckBind(const TArray<FRow>& Rows, const TArray<FSharedPair>& Shared, FName RowId, ESlot Slot, const FKey& NewKey);
+	/**
+	 *  What happens if this slot of this line is given NewKey (an invalid key clears the slot). Changes nothing. ConsoleKeys are the keys
+	 *  that open the console on this machine, besides the tilde: the engine adds the one of the keyboard layout at start-up (the key left
+	 *  of 1 on a French keyboard). They are kept for the console like the tilde.
+	 */
+	FBindCheck CheckBind(const TArray<FRow>& Rows, const TArray<FSharedPair>& Shared, FName RowId, ESlot Slot, const FKey& NewKey, const TArray<FKey>& ConsoleKeys = TArray<FKey>());
 
 	/**
 	 *  "Swap keys": the slot takes NewKey, and the line that had it takes what the slot held (nothing, if it was empty, so that line is
@@ -85,11 +89,11 @@ namespace ControlsRules
 	/** How many lines the player can change have no key at all. The footer reads "2 actions have no key". */
 	int32 CountWithoutKey(const TArray<FRow>& Rows);
 
-	/** The key belongs to the game and no action can take it. */
-	bool IsReserved(const FKey& Key);
+	/** The key belongs to the game and no action can take it: Escape, the tilde, and the console keys of this machine. */
+	bool IsReserved(const FKey& Key, const TArray<FKey>& ConsoleKeys = TArray<FKey>());
 
 	/** What reserves it, to end "This key is reserved for ...": "the console", "pause and cancel". Empty for a key that is not reserved. */
-	FString ReservedFor(const FKey& Key);
+	FString ReservedFor(const FKey& Key, const TArray<FKey>& ConsoleKeys = TArray<FKey>());
 
 	/** The short name a list or a hint shows for a key: "Left click", "Wheel down", "Num +". Empty for no key. */
 	FString KeyLabel(const FKey& Key);

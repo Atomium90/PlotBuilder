@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "GameFramework/InputSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "GameplayTagContainer.h"
 #include "InputMappingContext.h"
@@ -347,7 +348,13 @@ int32 UControlsSubsystem::CountWithoutKey() const
 
 ControlsRules::FBindCheck UControlsSubsystem::CheckBind(FName Id, ControlsRules::ESlot Slot, const FKey& Key) const
 {
-	return ControlsRules::CheckBind(GetRows(), ControlsSharedPairs(), Id, Slot, Key);
+	// The console keys are the engine's list: the tilde, and the key of the keyboard layout that it adds at start-up (the key left of 1 on a French keyboard).
+	return ControlsRules::CheckBind(GetRows(), ControlsSharedPairs(), Id, Slot, Key, GetDefault<UInputSettings>()->ConsoleKeys);
+}
+
+FString UControlsSubsystem::ReservedFor(const FKey& Key) const
+{
+	return ControlsRules::ReservedFor(Key, GetDefault<UInputSettings>()->ConsoleKeys);
 }
 
 ControlsRules::FBindCheck UControlsSubsystem::TryBind(FName Id, ControlsRules::ESlot Slot, const FKey& Key)

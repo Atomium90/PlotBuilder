@@ -1023,7 +1023,7 @@ static FAutoConsoleCommandWithWorldAndArgs PbControlsCommand(
 				case ControlsRules::EBindResult::Ok: Answer = TEXT("done"); break;
 				case ControlsRules::EBindResult::Unchanged: Answer = TEXT("unchanged"); break;
 				case ControlsRules::EBindResult::Fixed: Answer = TEXT("refused: a fixed line"); break;
-				case ControlsRules::EBindResult::Reserved: Answer = FString::Printf(TEXT("refused: reserved for %s"), *ControlsRules::ReservedFor(Key)); break;
+				case ControlsRules::EBindResult::Reserved: Answer = FString::Printf(TEXT("refused: reserved for %s"), *Controls->ReservedFor(Key)); break;
 				case ControlsRules::EBindResult::UnknownRow: Answer = TEXT("refused: no such line"); break;
 
 				case ControlsRules::EBindResult::Conflict:
