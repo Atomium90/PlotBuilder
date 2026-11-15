@@ -1,0 +1,130 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "InputCoreTypes.h"
+
+/**
+ *  The rules of the key remapping screen. There is no engine object in them, so they are tested on hand-made rows: the controls
+ *  subsystem gathers the rows from Enhanced Input, the widgets ask these functions, and nothing else decides whether a key is taken,
+ *  reserved or can be swapped, or what Escape does.
+ */
+namespace ControlsRules
+{
+	/** A line of the list has two places for a key. */
+	enum class ESlot : uint8
+	{
+		Primary,
+		Alternate
+	};
+
+	/** One line of the list: an action and the two keys it can have. */
+	struct FRow
+	{
+		FName Id;
+		FKey Primary;
+		FKey Alternate;
+
+		/** Shown with the padlock (look, pause). Its keys cannot be changed, and it cannot give its key to another line. */
+		bool bFixed = false;
+
+		const FKey& GetKey(ESlot Slot) const { return Slot == ESlot::Primary ? Primary : Alternate; }
+		void SetKey(ESlot Slot, const FKey& NewKey) { (Slot == ESlot::Primary ? Primary : Alternate) = NewKey; }
+	};
+
+	/** Two lines that may use the same key on purpose (Interact and Rotate right: the code turns Interact off in build mode). */
+	struct FSharedPair
+	{
+		FName A;
+		FName B;
+	};
+
+	enum class EBindResult : uint8
+	{
+		/** The key can go on that slot (or the slot can be cleared). */
+		Ok,
+
+		/** The slot already has that key. */
+		Unchanged,
+
+		/** The line is a fixed one. */
+		Fixed,
+
+		/** The key belongs to the game (the console, Escape). */
+		Reserved,
+
+		/** Another line uses the key. See FBindCheck::Conflicts. */
+		Conflict,
+
+		/** No line has that id. */
+		UnknownRow
+	};
+
+	struct FBindCheck
+	{
+		EBindResult Result = EBindResult::Ok;
+
+		/** The lines that use the key: others, and the line itself when it has the key on its other slot. Empty unless Result is Conflict. */
+		TArray<FName> Conflicts;
+
+		/** "Swap keys" is offered: exactly one line holds the key, and it is not a fixed one. */
+		bool bCanSwap = false;
+	};
+
+	/** What happens if this slot of this line is given NewKey (an invalid key clears the slot). Changes nothing. */
+	FBindCheck CheckBind(const TArray<FRow>& Rows, const TArray<FSharedPair>& Shared, FName RowId, ESlot Slot, const FKey& NewKey);
+
+	/**
+	 *  "Swap keys": the slot takes NewKey, and the line that had it takes what the slot held (nothing, if it was empty, so that line is
+	 *  left without a key). False, and nothing changed, when CheckBind does not allow a swap.
+	 */
+	bool Swap(TArray<FRow>& Rows, const TArray<FSharedPair>& Shared, FName RowId, ESlot Slot, const FKey& NewKey);
+
+	/** The line that shares this slot's key on purpose, or NAME_None. Drives the "Shared with ..." pill. */
+	FName SharedWith(const TArray<FRow>& Rows, const TArray<FSharedPair>& Shared, FName RowId, ESlot Slot);
+
+	/** How many lines the player can change have no key at all. The footer reads "2 actions have no key". */
+	int32 CountWithoutKey(const TArray<FRow>& Rows);
+
+	/** The key belongs to the game and no action can take it. */
+	bool IsReserved(const FKey& Key);
+
+	/** What reserves it, to end "This key is reserved for ...": "the console", "pause and cancel". Empty for a key that is not reserved. */
+	FString ReservedFor(const FKey& Key);
+
+	/** The short name a list or a hint shows for a key: "Left click", "Wheel down", "Num +". Empty for no key. */
+	FString KeyLabel(const FKey& Key);
+
+	/** What is open when Escape is pressed, from the top of the stack down. */
+	struct FEscapeState
+	{
+		/** A key cap is waiting for a key. */
+		bool bCapturingKey = false;
+
+		/** A confirmation card is open (quit, reset). */
+		bool bConfirmOpen = false;
+
+		/** The Settings page of the pause menu is shown. */
+		bool bSettingsOpen = false;
+
+		/** The pause menu is open. */
+		bool bPauseOpen = false;
+
+		/** Another screen is open: the shop, the bag, the notebook, the terminal, the debrief. */
+		bool bOtherScreenOpen = false;
+	};
+
+	enum class EEscapeAction : uint8
+	{
+		CancelCapture,
+		CancelConfirm,
+		BackToPauseMenu,
+		ResumeGame,
+
+		/** Another screen is open: it closes itself as it does today, and the pause does not open. */
+		LetScreenHandle,
+		OpenPause
+	};
+
+	/** What Escape does: one step at a time, the top of the stack first, and a press that closes something never opens the pause. */
+	EEscapeAction ResolveEscape(const FEscapeState& State);
+}
