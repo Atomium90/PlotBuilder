@@ -14,6 +14,9 @@ public class PlotBuilder : ModuleRules
 			"Engine",
 			"InputCore",
 			"EnhancedInput",
+
+			// The user settings of Enhanced Input (key remapping) return their failures as gameplay tag containers.
+			"GameplayTags",
 			"UMG",
 			"Slate",
 			"SlateCore"

@@ -7,6 +7,7 @@
 #include "Engine/LocalPlayer.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
+#include "Controls/ControlsSubsystem.h"
 #include "UI/GameHUDWidget.h"
 #include "PlotBuilderCameraManager.h"
 #include "Blueprint/UserWidget.h"
@@ -71,6 +72,13 @@ void APlotBuilderPlayerController::SetupInputComponent()
 				{
 					Subsystem->AddMappingContext(CurrentContext, 0);
 				}
+			}
+
+			// The controls subsystem registers these contexts with the user settings (which is what makes their marked keys remappable) and lists the lines in their order.
+			if (UControlsSubsystem* Controls = ULocalPlayer::GetSubsystem<UControlsSubsystem>(GetLocalPlayer()))
+			{
+				Controls->AddContexts(DefaultMappingContexts);
+				Controls->AddContexts(MobileExcludedMappingContexts);
 			}
 		}
 

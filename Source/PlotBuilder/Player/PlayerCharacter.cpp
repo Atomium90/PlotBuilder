@@ -2,6 +2,8 @@
 
 #include "PlayerCharacter.h"
 #include "Debug/DebugDisplay.h"
+#include "Controls/ControlsSubsystem.h"
+#include "GameFramework/PlayerController.h"
 #include "Animation/AnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -170,6 +172,12 @@ void APlayerCharacter::DoAim(float Yaw, float Pitch)
 {
 	if (GetController() && (!CrushDetectionComponent || !CrushDetectionComponent->IsStunned()))
 	{
+		// The mouse settings of the Controls screen: the sensitivity, and the vertical sign when the look is inverted. Untouched, they change nothing.
+		if (const UControlsSubsystem* Controls = UControlsSubsystem::ForController(Cast<APlayerController>(GetController())))
+		{
+			Controls->ScaleLook(Yaw, Pitch);
+		}
+
 		// pass the rotation inputs
 		AddControllerYawInput(Yaw);
 		AddControllerPitchInput(Pitch);

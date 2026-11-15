@@ -10,6 +10,7 @@
 #include "Contracts/ContractSubsystem.h"
 #include "Contracts/MissionDirector.h"
 #include "Contracts/MissionResultSubsystem.h"
+#include "Controls/ControlsSubsystem.h"
 #include "Destruction/CrushDetectionComponent.h"
 #include "Destruction/DamageLogSubsystem.h"
 #include "Destruction/Damageable.h"
@@ -972,4 +973,107 @@ static FAutoConsoleCommandWithWorldAndArgs PbTestHousesCommand(
 		}
 
 		UE_LOG(LogPlotBuilder, Warning, TEXT("pb.TestHouses: no AHouseGenerator in the level"));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs PbControlsCommand(
+	TEXT("pb.Controls"),
+	TEXT("pb.Controls - prints the Controls list (each line with its two keys, the changed ones, a key used twice by mistake, the mouse settings). pb.Controls set <Id> <1|2> <Key|none> gives a slot a key by the rules (1 = Primary, 2 = Alternate; a key already used is refused and named), pb.Controls swap <Id> <1|2> <Key> does Swap keys, pb.Controls reset [Id] puts one line or all of them back to the default keys, pb.Controls mouse <0..1> [0|1] sets the sensitivity slider and the vertical inversion. Everything is saved at once, so a key set here is still there after a restart."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UControlsSubsystem* Controls = UControlsSubsystem::Get(World);
+
+		if (!Controls)
+		{
+			UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Controls: no controls subsystem (no local player yet)"));
+			return;
+		}
+
+		const FString Verb = Args.Num() > 0 ? Args[0].ToLower() : FString();
+		FString Answer;
+
+		if (Verb == TEXT("set") || Verb == TEXT("swap"))
+		{
+			if (Args.Num() < 4)
+			{
+				UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Controls %s <Id> <1|2> <Key>: three arguments are needed"), *Verb);
+				return;
+			}
+
+			const FName Id(*Args[1]);
+			const ControlsRules::ESlot Slot = Args[2] == TEXT("2") ? ControlsRules::ESlot::Alternate : ControlsRules::ESlot::Primary;
+			const bool bNone = Args[3].Equals(TEXT("none"), ESearchCase::IgnoreCase);
+			const FKey Key = bNone ? FKey() : FKey(FName(*Args[3]));
+
+			if (!bNone && !Key.IsValid())
+			{
+				UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Controls: '%s' is not a key name (Q, LeftMouseButton, Add...)"), *Args[3]);
+				return;
+			}
+
+			if (Verb == TEXT("swap"))
+			{
+				Answer = Controls->SwapKeys(Id, Slot, Key) ? TEXT("swapped") : TEXT("swap refused (no single ordinary line holds that key)");
+			}
+			else
+			{
+				const ControlsRules::FBindCheck Check = Controls->TryBind(Id, Slot, Key);
+
+				switch (Check.Result)
+				{
+				case ControlsRules::EBindResult::Ok: Answer = TEXT("done"); break;
+				case ControlsRules::EBindResult::Unchanged: Answer = TEXT("unchanged"); break;
+				case ControlsRules::EBindResult::Fixed: Answer = TEXT("refused: a fixed line"); break;
+				case ControlsRules::EBindResult::Reserved: Answer = FString::Printf(TEXT("refused: reserved for %s"), *ControlsRules::ReservedFor(Key)); break;
+				case ControlsRules::EBindResult::UnknownRow: Answer = TEXT("refused: no such line"); break;
+
+				case ControlsRules::EBindResult::Conflict:
+				{
+					TArray<FString> Names;
+
+					for (const FName& Holder : Check.Conflicts)
+					{
+						Names.Add(Holder.ToString());
+					}
+
+					Answer = FString::Printf(TEXT("refused: already used by %s%s"), *FString::Join(Names, TEXT(", ")), Check.bCanSwap ? TEXT(" (pb.Controls swap would work)") : TEXT(""));
+					break;
+				}
+				}
+			}
+		}
+		else if (Verb == TEXT("reset"))
+		{
+			if (Args.Num() > 1)
+			{
+				Controls->ResetRow(FName(*Args[1]));
+				Answer = FString::Printf(TEXT("%s back to its default keys"), *Args[1]);
+			}
+			else
+			{
+				Controls->ResetAll();
+				Answer = TEXT("every line back to its default keys");
+			}
+		}
+		else if (Verb == TEXT("mouse"))
+		{
+			if (Args.Num() > 1)
+			{
+				Controls->SetMouseSensitivity(FCString::Atof(*Args[1]));
+			}
+
+			if (Args.Num() > 2)
+			{
+				Controls->SetLookInverted(Args[2] != TEXT("0"));
+			}
+
+			Answer = TEXT("mouse settings saved");
+		}
+
+		if (!Answer.IsEmpty())
+		{
+			UE_LOG(LogPlotBuilder, Log, TEXT("pb.Controls: %s"), *Answer);
+			PBDebug::Message(UControlsSubsystem::MessageKey + 1, 8.f, FColor::Yellow, FString::Printf(TEXT("pb.Controls: %s"), *Answer));
+		}
+
+		Controls->ShowOnScreen(15.f);
 	}));
