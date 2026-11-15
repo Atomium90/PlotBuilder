@@ -245,4 +245,21 @@ bool FPBControlsRulesEscapeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// The look factor is 4 to the power of (2 * slider - 1): 0.25 at 0, 0.5 at a quarter, 1 in the middle, 2 at three quarters, 4 at 1.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBControlsRulesLookScaleTest, "PlotBuilder.Controls.Rules.LookScale", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBControlsRulesLookScaleTest::RunTest(const FString& Parameters)
+{
+	using namespace ControlsRules;
+
+	TestEqual(TEXT("left end"), LookScale(0.f), 0.25f, 0.0001f);
+	TestEqual(TEXT("a quarter"), LookScale(0.25f), 0.5f, 0.0001f);
+	TestEqual(TEXT("middle is the old feel"), LookScale(0.5f), 1.f, 0.0001f);
+	TestEqual(TEXT("three quarters"), LookScale(0.75f), 2.f, 0.0001f);
+	TestEqual(TEXT("right end"), LookScale(1.f), 4.f, 0.0001f);
+	TestEqual(TEXT("below the slider is clamped"), LookScale(-3.f), 0.25f, 0.0001f);
+	TestEqual(TEXT("above the slider is clamped"), LookScale(7.f), 4.f, 0.0001f);
+
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

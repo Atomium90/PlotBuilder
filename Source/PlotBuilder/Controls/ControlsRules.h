@@ -94,6 +94,13 @@ namespace ControlsRules
 	/** The short name a list or a hint shows for a key: "Left click", "Wheel down", "Num +". Empty for no key. */
 	FString KeyLabel(const FKey& Key);
 
+	/**
+	 *  The factor the look input is multiplied by, for a slider position from 0 to 1: 0.25 at the left end, 1 in the middle (the
+	 *  default, so the game feels as it did before the setting existed) and 4 at the right end. Each half of the slider doubles the
+	 *  speed twice, so the steps feel even. A position outside 0 to 1 is clamped.
+	 */
+	float LookScale(float Slider);
+
 	/** What is open when Escape is pressed, from the top of the stack down. */
 	struct FEscapeState
 	{

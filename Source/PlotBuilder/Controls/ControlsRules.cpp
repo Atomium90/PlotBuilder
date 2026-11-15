@@ -215,6 +215,12 @@ namespace ControlsRules
 		return Key.GetDisplayName(false).ToString();
 	}
 
+	float LookScale(float Slider)
+	{
+		// 4 to the power of (-1 .. +1): 0.25, 1, 4.
+		return FMath::Pow(4.f, (FMath::Clamp(Slider, 0.f, 1.f) - 0.5f) * 2.f);
+	}
+
 	EEscapeAction ResolveEscape(const FEscapeState& State)
 	{
 		if (State.bCapturingKey)
