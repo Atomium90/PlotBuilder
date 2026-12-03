@@ -31,6 +31,12 @@ namespace
 
 		return OtherLine ? OtherLine->Label : FText::GetEmpty();
 	}
+
+	/** What the sensitivity slider says: the speed of the look as a share of the original one (25% at the left end, 100% in the middle, 400% at the right end), not the position of the slider. */
+	FText SettingsControlsMouseText(float Slider)
+	{
+		return FText::Format(INVTEXT("{0}%"), FMath::RoundToInt(ControlsRules::LookScale(Slider) * 100.f));
+	}
 }
 
 UControlsSubsystem* USettingsControlsWidget::GetControls() const
@@ -269,7 +275,7 @@ void USettingsControlsWidget::ShowMouse()
 	}
 
 	MouseSlider->SetValue(Controls->GetMouseSensitivity());
-	MouseValueText->SetText(FText::Format(INVTEXT("{0}%"), FMath::RoundToInt(Controls->GetMouseSensitivity() * 100.f)));
+	MouseValueText->SetText(SettingsControlsMouseText(Controls->GetMouseSensitivity()));
 
 	const bool bOn = Controls->IsLookInverted();
 	InvertText->SetText(bOn ? NSLOCTEXT("Controls", "On", "On") : NSLOCTEXT("Controls", "Off", "Off"));
@@ -286,8 +292,16 @@ void USettingsControlsWidget::HandleSliderChanged(float Value)
 	if (UControlsSubsystem* Controls = GetControls())
 	{
 		// While the slider is dragged only the value moves; it is written once, when the pointer lets go.
-		Controls->SetMouseSensitivity(Value, false);
-		MouseValueText->SetText(FText::Format(INVTEXT("{0}%"), FMath::RoundToInt(Controls->GetMouseSensitivity() * 100.f)));
+		// The slider moves by hundredths. A smooth drag lands on 0.498 or 0.503, which reads 99% or 101%, and 100% in the middle could not be hit.
+		const float Snapped = FMath::RoundToFloat(Value * 100.f) / 100.f;
+
+		if (!FMath::IsNearlyEqual(Snapped, Value))
+		{
+			MouseSlider->SetValue(Snapped);
+		}
+
+		Controls->SetMouseSensitivity(Snapped, false);
+		MouseValueText->SetText(SettingsControlsMouseText(Controls->GetMouseSensitivity()));
 	}
 }
 
