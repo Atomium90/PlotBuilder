@@ -63,6 +63,9 @@ void USettingsControlsWidget::OnPageHidden()
 		if (UControlsSubsystem* Controls = GetControls())
 		{
 			Controls->OnChanged.Remove(ChangedHandle);
+
+			// The slider writes the file when the pointer lets go; a value moved another way (the keyboard) is written here, when the page closes.
+			Controls->SaveMouse();
 		}
 
 		ChangedHandle.Reset();
