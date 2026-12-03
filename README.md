@@ -17,7 +17,7 @@ This README is the entry point: what is playable, the controls, how to run it. T
 
 ## Interface mockups
 
-The 13 validated screens of the interface (PC terminal, debrief, HUD, notebook, shop, bag, focus card) are in a [gallery](Docs/UI/README.md), with an [interactive version](https://atomium90.github.io/PlotBuilder/Docs/UI/ui-mockups.html) of the whole design canvas.
+The validated screens of the interface (PC terminal, debrief, HUD, notebook, shop, bag, focus card, then the pause menu and the settings page) are in a [gallery](Docs/UI/README.md), with an [interactive version](https://atomium90.github.io/PlotBuilder/Docs/UI/ui-mockups.html) of the whole design canvas. The pause menu and the Controls page are built; the Video, Audio and Game pages are drawn and come next.
 
 ## Controls
 
@@ -35,6 +35,9 @@ The 13 validated screens of the interface (PC terminal, debrief, HUD, notebook, 
 | Shop / Bag | B / I |
 | Mission notebook (in a mission) | N |
 | Controls reminder | H (folded at the start, as a small chip in the top right corner) |
+| Pause menu (Resume, Settings, Back to the warehouse from the home, Quit) | Esc |
+
+Esc freezes the game at the hub, in a mission and at the home. In Settings, Controls, a slider sets the mouse sensitivity and a switch inverts the vertical look, and every action of the Move, Tools, Menus and Build mode groups can be given two keys (click a key, press the new one; a key already in use asks to swap, `Del` empties a slot, a line or the whole page can be reset). The table above lists the defaults. The settings are kept between sessions. Two console commands help: `pb.Pause` opens the menu where Esc would stop the editor's play session, and `pb.Controls` prints every line with its keys (see [`TECHNICAL.md`](Docs/TECHNICAL.md), "Debugging tools").
 
 In the shop, the plus and minus of a row fill the cart (Shift moves ten at a time) and Confirm buys it all or nothing. In the bag, a left click picks up or places a stack and a right click places a single item.
 
