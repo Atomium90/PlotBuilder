@@ -39,9 +39,9 @@ public:
 
 protected:
 
+	/** Whether the game stands still while this screen is open. Off by default: the pause menu turns it on in its constructor. */
 	UPROPERTY(EditDefaultsOnly, Category = "Screen")
 	bool bPausesGame = false;
-
 
 	virtual void NativeOnInitialized() override;
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;

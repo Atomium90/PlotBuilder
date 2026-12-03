@@ -333,7 +333,9 @@ void UGameHUDWidget::OpenMenu(FName Menu)
 	CurrentMenu = Menu;
 	Screen->SetVisibility(ESlateVisibility::Visible);
 
-	if (UGameScreenWidget* GameScreen = Cast<UGameScreenWidget>(Screen))
+	UGameScreenWidget* GameScreen = Cast<UGameScreenWidget>(Screen);
+
+	if (GameScreen)
 	{
 		GameScreen->OnScreenOpened();
 	}
@@ -344,8 +346,6 @@ void UGameHUDWidget::OpenMenu(FName Menu)
 	Controller->SetIgnoreLookInput(true);
 
 	// The pause menu stops the world. Its widgets keep running (UMG ticks with the real clock), the game's timers and physics do not.
-	const UGameScreenWidget* GameScreen = Cast<UGameScreenWidget>(Screen);
-
 	if (GameScreen && GameScreen->PausesGame())
 	{
 		UGameplayStatics::SetGamePaused(this, true);

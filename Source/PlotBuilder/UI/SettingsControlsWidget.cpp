@@ -10,6 +10,29 @@
 #include "Engine/LocalPlayer.h"
 #include "PlotBuilder.h"
 
+namespace
+{
+	/** The label of the line that may share a key with this one on purpose (Interact and Rotate right), or empty: the "Shared with" pill of the row. */
+	FText SettingsControlsSharedLabel(const UControlsSubsystem* Controls, const TArray<FControlsLine>& Lines, const FControlsLine& Line)
+	{
+		if (!Controls || Line.Row.bFixed)
+		{
+			return FText::GetEmpty();
+		}
+
+		FName Other = Controls->SharedWith(Line.Row.Id, ControlsRules::ESlot::Primary);
+
+		if (Other.IsNone())
+		{
+			Other = Controls->SharedWith(Line.Row.Id, ControlsRules::ESlot::Alternate);
+		}
+
+		const FControlsLine* OtherLine = Lines.FindByPredicate([Other](const FControlsLine& Candidate) { return Candidate.Row.Id == Other; });
+
+		return OtherLine ? OtherLine->Label : FText::GetEmpty();
+	}
+}
+
 UControlsSubsystem* USettingsControlsWidget::GetControls() const
 {
 	return ULocalPlayer::GetSubsystem<UControlsSubsystem>(GetOwningLocalPlayer());
@@ -163,24 +186,7 @@ void USettingsControlsWidget::RebuildList()
 
 		if (UControlRowWidget* Row = NewRow())
 		{
-			FText Shared;
-
-			if (!Line.Row.bFixed && Controls)
-			{
-				FName Other = Controls->SharedWith(Line.Row.Id, ControlsRules::ESlot::Primary);
-
-				if (Other.IsNone())
-				{
-					Other = Controls->SharedWith(Line.Row.Id, ControlsRules::ESlot::Alternate);
-				}
-
-				if (const FControlsLine* OtherLine = FindLine(Other))
-				{
-					Shared = OtherLine->Label;
-				}
-			}
-
-			Row->ShowLine(Line, Shared);
+			Row->ShowLine(Line, SettingsControlsSharedLabel(Controls, Lines, Line));
 			Rows.Add(Line.Row.Id, Row);
 			ListHost->AddChild(Row);
 		}
@@ -217,24 +223,7 @@ void USettingsControlsWidget::RefreshList()
 			continue;
 		}
 
-		FText Shared;
-
-		if (!Line.Row.bFixed && Controls)
-		{
-			FName Other = Controls->SharedWith(Line.Row.Id, ControlsRules::ESlot::Primary);
-
-			if (Other.IsNone())
-			{
-				Other = Controls->SharedWith(Line.Row.Id, ControlsRules::ESlot::Alternate);
-			}
-
-			if (const FControlsLine* OtherLine = FindLine(Other))
-			{
-				Shared = OtherLine->Label;
-			}
-		}
-
-		(*Row)->ShowLine(Line, Shared);
+		(*Row)->ShowLine(Line, SettingsControlsSharedLabel(Controls, Lines, Line));
 	}
 }
 
