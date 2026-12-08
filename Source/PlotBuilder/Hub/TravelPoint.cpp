@@ -2,6 +2,8 @@
 #include "Contracts/ContractSubsystem.h"
 #include "Contracts/MissionDirector.h"
 #include "Contracts/MissionResultSubsystem.h"
+#include "Controls/ControlIds.h"
+#include "Controls/ControlsSubsystem.h"
 #include "Debug/DebugDisplay.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -85,7 +87,7 @@ bool ATravelPoint::TryEndMission()
 
 			if (UPlayerMessages* Messages = UPlayerMessages::Get(this))
 			{
-				Messages->Notify(FText::Format(NSLOCTEXT("Hub", "LeaveUnfinished", "Job not finished: {0}. Press E again within {1} seconds to leave."), Reason, FMath::RoundToInt(LeaveConfirmSeconds)), EMessageTone::Warning, static_cast<float>(LeaveConfirmSeconds));
+				Messages->Notify(FText::Format(NSLOCTEXT("Hub", "LeaveUnfinished", "Job not finished: {0}. Press {2} again within {1} seconds to leave."), Reason, FMath::RoundToInt(LeaveConfirmSeconds), FText::FromString(UControlsSubsystem::KeyTextOf(this, ControlIds::Interact(), TEXT("E")))), EMessageTone::Warning, static_cast<float>(LeaveConfirmSeconds));
 			}
 
 			return false;

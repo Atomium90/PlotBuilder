@@ -375,6 +375,34 @@ FString UControlsSubsystem::GetKeyText(FName Id) const
 	return ControlsRules::KeyLabel(Primary.IsValid() ? Primary : GetKey(Id, ControlsRules::ESlot::Alternate));
 }
 
+FString UControlsSubsystem::KeyTextOf(const UObject* WorldContext, FName Id, const FString& DefaultText)
+{
+	const UControlsSubsystem* Controls = Get(WorldContext);
+
+	if (!Controls || !Controls->IsEnabled())
+	{
+		return DefaultText;
+	}
+
+	const FString Key = Controls->GetKeyText(Id);
+
+	return Key.IsEmpty() ? FString(TEXT("-")) : Key;
+}
+
+FText UControlsSubsystem::FollowKey(const UObject* WorldContext, FName Id, const FString& DefaultText, const FText& Text)
+{
+	const FString Key = KeyTextOf(WorldContext, Id, DefaultText);
+	const FString Token = FString::Printf(TEXT("[%s]"), *DefaultText);
+	const FString Written = Text.ToString();
+
+	if (Key == DefaultText || !Written.Contains(Token))
+	{
+		return Text;
+	}
+
+	return FText::FromString(Written.Replace(*Token, *FString::Printf(TEXT("[%s]"), *Key)));
+}
+
 FName UControlsSubsystem::SharedWith(FName Id, ControlsRules::ESlot Slot) const
 {
 	return ControlsRules::SharedWith(GetRows(), ControlsSharedPairs(), Id, Slot);

@@ -1,6 +1,8 @@
 #include "HotbarComponent.h"
 #include "Debug/DebugDisplay.h"
 #include "ShopItemRow.h"
+#include "Controls/ControlIds.h"
+#include "Controls/ControlsSubsystem.h"
 #include "Buildables/BuildablePiece.h"
 #include "Props/PaintBucket.h"
 #include "Props/PhysicsProp.h"
@@ -424,7 +426,7 @@ bool UHotbarComponent::ConfirmTakeBack(const ABuildablePiece* Piece)
 
 	if (UPlayerMessages* Messages = UPlayerMessages::Get(this))
 	{
-		Messages->Notify(NSLOCTEXT("Hotbar", "ConfirmTakeBack", "Taking this piece back would bring others down. Press E again to confirm."), EMessageTone::Warning);
+		Messages->Notify(FText::Format(NSLOCTEXT("Hotbar", "ConfirmTakeBack", "Taking this piece back would bring others down. Press {0} again to confirm."), FText::FromString(UControlsSubsystem::KeyTextOf(this, ControlIds::Interact(), TEXT("E")))), EMessageTone::Warning);
 	}
 
 	return false;

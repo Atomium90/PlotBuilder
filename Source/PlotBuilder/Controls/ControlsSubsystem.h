@@ -96,6 +96,15 @@ public:
 	/** The short name of the first key the line has ("B", "Left click"), empty when it has none. For the footers and hints. */
 	FString GetKeyText(FName Id) const;
 
+	/**
+	 *  The key of a line as text for the first local player, for a message written in code: "-" when the line has no key, DefaultText when
+	 *  the controls are not available (the user settings are off, no player yet).
+	 */
+	static FString KeyTextOf(const UObject* WorldContext, FName Id, const FString& DefaultText);
+
+	/** A text written with a default key in brackets ("[E] Go") shows the key the line has now instead ("[F] Go"). Any other text comes back as it is. */
+	static FText FollowKey(const UObject* WorldContext, FName Id, const FString& DefaultText, const FText& Text);
+
 	/** The line that shares this slot's key on purpose, or NAME_None. */
 	FName SharedWith(FName Id, ControlsRules::ESlot Slot) const;
 

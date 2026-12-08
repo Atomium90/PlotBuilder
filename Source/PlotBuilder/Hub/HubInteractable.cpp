@@ -1,5 +1,7 @@
 #include "HubInteractable.h"
 #include "Components/BoxComponent.h"
+#include "Controls/ControlIds.h"
+#include "Controls/ControlsSubsystem.h"
 #include "UI/PlayerMessages.h"
 
 AHubInteractable::AHubInteractable()
@@ -23,7 +25,8 @@ void AHubInteractable::OnFocusBegin_Implementation(AActor* User)
 {
 	if (UPlayerMessages* Messages = UPlayerMessages::Get(this))
 	{
-		Messages->SetPrompt(this, Prompt);
+		// The prompts are written with the default key ("[E] Go"): they show the key the player has set.
+		Messages->SetPrompt(this, UControlsSubsystem::FollowKey(this, ControlIds::Interact(), TEXT("E"), Prompt));
 	}
 }
 
