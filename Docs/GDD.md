@@ -4,7 +4,7 @@
 > **Engine:** Unreal Engine 5.8: C++ skeleton, Blueprint variants.
 > **Format:** Individual capstone, GTech 4 (MSc Video Game Development, Gaming Campus).
 > **Audience:** the author (private working document, not a pitch deck).
-> **Version:** 0.2, written on 2026-10-24 (Q&A phase); bonus tier, home and hub decisions added on 2026-10-29 (see §23.1, D22–D27); stairwell wall link, sub-anchor slab and four ideas noted during implementation added on 2026-10-31 (D28).
+> **Version:** 0.2, written on 2026-10-24 (Q&A phase); bonus tier, home and hub decisions added on 2026-10-29 (see §23.1, D22–D27); stairwell wall link, sub-anchor slab and four ideas noted during implementation added on 2026-10-31 (D28); decisions D29 to D38 follow in §23.1 (2026-10-31 to 2026-11-11); the pause menu, the key remapping and the end of the tool wheel on 2026-11-16 (D39, D40); the Settings pages and Start a new game on 2026-12-08 (D41).
 
 ---
 
@@ -20,6 +20,7 @@ Every decision carries a tag so that nothing is mistaken for something it is not
 | `[PROPOSAL]` | A concrete suggestion made while writing this GDD. Reasonable, but not validated yet. |
 | `[TBD]` | A known gap. A default is given so work can start; the real answer comes later. |
 | `[OPTIONAL++]` | Wanted if time allows. Never blocks anything. |
+| `[OUTDATED]` | Kept for history, no longer matches the design. The note names the decision that replaced it. |
 
 ### 0.2 Block tags
 
@@ -108,7 +109,7 @@ Every numeric value in this document is a **starting value to be tuned**, not a 
 | Home | `Lvl_Home` reached from the hub access point (a simple map switch), build mode there, **persistent across map switches** (pieces, props, inventory). One block: shipped together or cut together. |
 | Hub | Navigable v1: hall, mezzanine office with the PC, big door with the truck trigger, access-point trigger. Boxes or an asset pack; no dressing. |
 | Tooling | Console commands of §18.8, damage log, crush accumulator display. |
-| Ideas of 2026-10-31 | **Sticky charge** (§7.4), **jackhammer drill-loop sound** (§15.1), **paint tool** (§12), **tool wheel** (§14). Cut before every other bonus item, in this order: tool wheel, paint tool, jackhammer sound, sticky charge. |
+| Ideas of 2026-10-31 | **Sticky charge** (§7.4), **jackhammer drill-loop sound** (§15.1), **paint tool** (§12), **tool wheel** (§14, dropped: D40). Cut before every other bonus item, in this order: tool wheel (dropped), paint tool, jackhammer sound, sticky charge. |
 
 The **stairwell wall link** and the **floors-restart-the-chain rule** (§8, first built as a sub-anchor slab) are *not* bonus: they fix structural limits (stairwell walls with no slab, tall buildings that cannot be stable) and are core items of Sprint 2.
 
@@ -636,25 +637,43 @@ B1: a **navigable v1** (bonus tier): hall, mezzanine office with the PC reached 
 | **Leave the site?** | Card shown at the truck when the job is not finished: completion and what is missing, in states and not in money. Esc keeps working, E leaves. A finished job leaves without asking. | B1 |
 | **Focus card** | Shown in a mission and in the home, for the piece or the furniture under the crosshair: name, material, storey (or the role of a piece of furniture), a health bar, the multiplier of the tool in hand against that material, a warning when the piece is about to fall, the value of furniture the client wants, and whether the take-back key does something. | B1 |
 | **Debrief** | Shown at the hub on return. A waterfall from the base payout down to the payout, one step per cause, so the player sees where the money was lost; the itemised report (§6.5) sits under it: completion, collateral, zones, furniture, safety, forbidden tool, payment, reputation. | B1 |
+| **Pause menu** | Esc freezes the game in the hub, the home and a mission (there is none on the test map). Resume; Mission notebook (in a mission only: it opens the notebook and the game runs again); Settings; Back to the warehouse (from the home only, where it saves the house); Credits; Quit game, whose card depends on the place: the home's says "Save and quit", the mission's says in red that the mission is not saved. There is no Main menu entry until there is a title screen. A line under the entries says what is saved. | B2 (built 2026-12-08) |
+| **Settings** | Opened from the pause menu, a rail of four pages, each with the number of its changed settings. **Controls**: mouse sensitivity and vertical inversion, a search box, then the remappable actions in four groups (Move, Tools, Menus, Build mode) with a primary and an alternate key, a reset per line and per page, and a side panel for the selected line. **Video**, **Audio** and **Game** are described below. Reset section works on the page shown and asks first. | B2 (built 2026-12-08) |
 | **Dialogue / negotiation** | See §16. | B3 |
 | **Home build UI** | The existing temporary UMG (HUD, inventory, shop). | existing |
 
 **Feedback policy `[PROPOSAL]`.** Live feedback during the mission is about *state and warnings* (damage states, compromised creaks, a red outline when touching a protected zone). The exact monetary effect of each penalty is revealed in the debrief: it keeps the mission tense and the debrief meaningful. This is easy to flip if testers need more information.
 
-**Controls `[PROPOSAL]`.** The mission uses a tool belt, with the former Push/Pull/Launch collapsed into one "hands" tool:
+**Pause and settings `[LOCKED: D39]`.** Rules of the pause menu and of the Controls page:
+- Esc pauses the game in the hub, the home and a mission; Esc again, or Resume, closes the menu.
+- 24 actions can be remapped, two keys each (primary and alternate). Look and Pause are the only fixed actions. A key may be left empty ("Not set"): the page then says how many actions have no key.
+- A key given to a second action is a conflict, settled by swapping the two keys or by cancelling. A key shared on purpose (Interact and Rotate right) shows a "Shared with" pill and is not a conflict. The console keys of the machine are refused.
+- Every screen closes with the key of its own action, wherever the player moved it.
+- There is no "Save game" entry: the hub saves at every change and the home when the player leaves it. "Back to the warehouse" is offered from the home only. Nothing is saved during a mission.
+- A shipped screen shows an entry only if it works. Entries drawn disabled in the first version are wired or removed before a release.
+
+**Settings pages `[LOCKED: D39]`, B2.** Built on 2026-12-08, in two waves. **Video**: field of view, V-Sync, frame-rate cap, window mode and resolution. Nothing changes before **Apply**, and the footer says "N changes not applied". A new resolution or window mode opens a "Keep these display settings?" card with a 12-second countdown: Keep writes it, Revert, Esc or the end of the countdown put the old one back. Borderless uses the resolution of the screen; Fullscreen offers only the modes the screen has. **Audio**: master volume and effects volume, applied while the slider moves, and "Mute in the background". **Game**: "Controls reminder at start" (opens the controls card when a map starts) and "Start a new game", which asks twice. The starting values (field of view 70 to 110 with 90 by default, V-Sync off, frame caps 30, 60, 120, 144 or none, the 12 seconds) are values to tune, not specifications. Credits is a page of the pause menu, not of Settings. The mockups are in `Docs/UI`.
+
+**Later `[OPTIONAL++]`.** Gamepad page, AZERTY / QWERTY layout preset, quality preset, camera shake, the "Works in" panel of the Controls page (which actions work in the mission, the home and the hub), and a Main menu entry (it waits for a title screen). Drawn on the mockups, absent from the game until built.
+
+**Abandoning a mission `[TBD]`.** A mission is never saved and is left by the truck (D36); quitting the game during one loses it, and the card says so. The menu offers no "Back to the warehouse" in a mission until there is a rule for abandoning one: what is paid, what the contract becomes, whether the player must still walk to the truck. Default: leave by the truck.
+
+**Default controls `[LOCKED: defaults, D39]`.** The mission uses a tool belt, with the former Push/Pull/Launch collapsed into one "hands" tool:
 
 | Action | Input |
 |---|---|
 | Move / Look / Jump | ZQSD / Mouse / Space (unchanged) |
-| Equip tool | Left / Right arrow keys (slot 0 = Hands); **tool wheel** (B1 bonus tier): hold a key, move the mouse towards a slot, release to equip |
+| Equip tool | Left / Right arrow keys (slot 0 = Hands) |
 | Primary use | Left Click |
 | Secondary use | Right Click (charge: place → detonate; Hands: throw) |
 | Hands: grab / carry | Left Click on a prop with Hands equipped |
 | Brush: paint | Left Click on a placed piece with the brush equipped (last belt slot, where building is allowed); paints with the bucket selected in the hotbar |
 | Interact | E (truck, PC, doors) |
 | Controls overlay | H |
+| Pause | Esc (fixed) |
+| Mission notebook | N (in a mission) |
 
-Build-mode keys (Tab, B, I, A/E rotation) stay for `Lvl_Home` and `Lvl_DemoTest`. Final key mapping is `[TBD]`; the Enhanced Input mapping contexts (`IMC_Mission`, `IMC_Build`) make it a data change.
+Build-mode keys (Tab, B, I, A/E rotation) stay for `Lvl_Home` and `Lvl_DemoTest`. The defaults live in the Enhanced Input mapping contexts (`IMC_Universal`, `IMC_Mission`, `IMC_Build`), which stay the source of the keys: this table is the list of 2026-11-16.
 
 ---
 
@@ -888,7 +907,7 @@ Bonus tier (checked only if shipped):
 - [ ] Tools can be bought at the PC terminal and stay owned across levels.
 - [ ] A parcel bought at the PC opens `Lvl_Home` from the hub access point; a house built there is still there after hub → mission → home.
 - [ ] The hub is navigable (hall, mezzanine office with the PC, door with the truck trigger, access-point trigger).
-- [ ] Sticky charge sticks to an aimed surface and falls if its piece is destroyed; the jackhammer drill loop plays only while held; the paint brush, with a bucket selected, colours placed pieces (and the colour survives the home's persistence); the tool wheel equips by direction.
+- [ ] Sticky charge sticks to an aimed surface and falls if its piece is destroyed; the jackhammer drill loop plays only while held; the paint brush, with a bucket selected, colours placed pieces (and the colour survives the home's persistence).
 
 ### 21.2 AI statement of intent (mandatory when AI is used)
 
@@ -917,13 +936,14 @@ The course states that **two projects during the year must be completed entirely
 | Q4 | Live vs. debrief-only penalty feedback | Warnings live; money effect in the debrief (§14). |
 | Q5 | Is this capstone one of the two "entirely in English" projects? | Assumed possibly; at least the GDD is in English. |
 | Q6 | Mission background | Undecided: city skyline or countryside, a pure backdrop either way. |
-| Q7 | Heavy-tool maintenance cost model | A flat fee per mission plus a rate per second of work (D38); the values are for economy tuning. |
+| Q7 | Heavy-tool maintenance cost model | Resolved 2026-11-11: a flat fee per mission plus a rate per second of work (D38); the values are for economy tuning. |
 | Q8 | Hardware target for the performance budget | "Author's dev machine, 60 FPS". |
 | Q9 | Working title | Undecided. |
 | Q10 | Charge occlusion (do walls shield?) | No occlusion in v1 (flat, simplest to debug). |
 | Q11 | Overload (mass-based) collapse | B1 stretch; direction bias is the baseline. |
 | Q12 | Where the sell zone sits vs. the economy | Pays current value instantly. |
-| Q13 | Exact key bindings | §14 proposal. |
+| Q13 | Exact key bindings | Resolved 2026-11-16: every action is remappable except Look and Pause, and the defaults are in §14 (D39). |
+| Q14 | Abandoning a mission from the pause menu | Default: a mission is left by the truck (§14); no "Back to the warehouse" in a mission. |
 
 ---
 
@@ -971,6 +991,9 @@ The course states that **two projects during the year must be completed entirely
 | D36 | 2026-11-10: **Interface screens `[LOCKED]`**, validated by the author on mockups (§14). (1) The PC terminal is one window with three tabs (Contracts, Tools, Parcel). (2) Contracts are three cards; the details of the hovered card show in a strip under the row (up to four conditions fit), and the card does not move on hover. (3) The mission HUD stays sober (demolished percentage ring, belt, message line); the objectives move to a notebook opened with N. (4) Leaving the site with an unfinished job asks for confirmation; a finished job leaves without asking. (5) The debrief shows at the hub on return, as a waterfall from the base payout to the payout. (6) The payment is applied when the player leaves the mission, once. |
 | D37 | 2026-11-11: **The floor slab is the reinforcement slab.** The reinforcement behaviour (§8, D28) moves onto the ordinary floor slab and the separate sub-anchor slab Blueprint and its placement interval are removed: every storey of a generated house, and the ceiling slab under a roof, hands the full stability to what stands on it. A reinforcement slab now falls like a floor when its own support gives out. The player's slabs follow the same rule. |
 | D38 | 2026-11-11: **Scoring after the first runs.** (1) Two terms have a cap of their own below the penalty cap, which still holds the total: the furniture term is limited to 10 % of what was earned for each piece the client asked for, and the collateral of a room kept in a total demolition to 40 %; a partial demolition and a renovation are held by the penalty cap alone, and the pool asks to keep a room only on a total demolition. (2) A room can only be kept on the lowest storey that comes down, since a room higher up would hang in the air. (3) **Tool upkeep** (§11): a flat fee for each mission where the tool worked plus a rate per second of active use, set on the tool's data asset, taken from what is left after the penalty and never below zero. (4) The explosive charge costs 250, in a stock of at most 10 by default. |
+| D39 | 2026-11-16: **Pause menu and key remapping `[LOCKED]`**, decided by the author after playing the first wave on 2026-11-15. (1) Esc pauses the game in the hub, the home and a mission; Look and Pause are the only fixed actions. (2) 24 actions are remappable, two keys each, and "Not set" is allowed. (3) A key given to a second action is a conflict, settled by swapping or cancelling; a key shared on purpose is shown as shared; the console keys are refused. (4) Every screen closes with the key of its own action. (5) No "Save game" entry; "Back to the warehouse" from the home only. (6) A shipped screen shows an entry only if it works. (7) The Video, Audio and Game pages are built in B2, in two whole waves (§14); the entries drawn for later are `[OPTIONAL++]`. Closes Q13. |
+| D40 | 2026-11-10 (recorded 2026-11-16): **Tool wheel dropped.** The radial tool menu of the bonus tier (D28) is not built; the tool is changed with the Left and Right arrow keys. §3.2, §14 and §21.1 follow. |
+| D41 | 2026-12-08: **Settings pages built; Start a new game `[LOCKED]`**, decided by the author while testing the second and third waves. (1) **Start a new game** erases the money, the tools, the parcel and the house, ends the contract in progress and starts again at the warehouse; the settings and the keys stay. It asks twice: the first card says what is erased, the second says it cannot be undone, and only the yes of the second one erases. (2) The **effects volume** has its own sound class (`SC_Effects`), so it differs from the master volume; a new effect sound is set to that class. (3) Starting values `[PROPOSAL]`: field of view 70 to 110 (90), V-Sync off, frame caps 30, 60, 120, 144 or none, a 12-second countdown, the controls reminder on by default. (4) The "Works in" panel is set aside `[OPTIONAL++]`. |
 
 ---
 
