@@ -148,6 +148,33 @@ namespace SettingsRules
 		return Count;
 	}
 
+	int32 CountDifferences(const FGameValues& A, const FGameValues& B)
+	{
+		return A.bControlsReminder != B.bControlsReminder ? 1 : 0;
+	}
+
+	bool FNewGameFlow::Advance()
+	{
+		switch (Step)
+		{
+		case EStep::First:
+			Step = EStep::Second;
+			return false;
+
+		case EStep::Second:
+			Step = EStep::Closed;
+			return true;
+
+		default:
+			return false;
+		}
+	}
+
+	FString NewGameErases()
+	{
+		return TEXT("money, tools, parcel and house");
+	}
+
 	FString ChangeCountLabel(int32 Count)
 	{
 		if (Count <= 0)

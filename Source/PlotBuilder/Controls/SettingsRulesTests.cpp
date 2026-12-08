@@ -171,6 +171,53 @@ bool FPBSettingsRulesCountsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// "Start a new game" takes two yes in a row: the first card leads to the second, only the second one erases, and a cancel anywhere erases nothing.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBSettingsRulesNewGameTest, "PlotBuilder.Settings.Rules.NewGame", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBSettingsRulesNewGameTest::RunTest(const FString& Parameters)
+{
+	using namespace SettingsRules;
+	using EStep = FNewGameFlow::EStep;
+
+	FNewGameFlow Flow;
+	TestTrue(TEXT("no card at the start"), Flow.Step == EStep::Closed && !Flow.IsOpen());
+	TestFalse(TEXT("a yes with no card erases nothing"), Flow.Advance());
+	TestTrue(TEXT("and stays closed"), Flow.Step == EStep::Closed);
+
+	Flow.Open();
+	TestTrue(TEXT("the first card"), Flow.Step == EStep::First && Flow.IsOpen());
+	TestFalse(TEXT("the first yes does not erase"), Flow.Advance());
+	TestTrue(TEXT("it leads to the second card"), Flow.Step == EStep::Second);
+	TestTrue(TEXT("the second yes erases"), Flow.Advance());
+	TestTrue(TEXT("and the flow is closed"), Flow.Step == EStep::Closed);
+	TestFalse(TEXT("a third yes erases nothing more"), Flow.Advance());
+
+	Flow.Open();
+	Flow.Cancel();
+	TestTrue(TEXT("cancel on the first card closes"), Flow.Step == EStep::Closed);
+
+	Flow.Open();
+	Flow.Advance();
+	Flow.Cancel();
+	TestTrue(TEXT("cancel on the second card closes"), Flow.Step == EStep::Closed);
+	TestFalse(TEXT("and nothing is erased after it"), Flow.Advance());
+
+	Flow.Open();
+	Flow.Advance();
+	Flow.Open();
+	TestTrue(TEXT("opened again, the flow starts from the first card"), Flow.Step == EStep::First);
+
+	TestEqual(TEXT("what the first card lists"), NewGameErases(), FString(TEXT("money, tools, parcel and house")));
+
+	// The Game page counts its one setting against its default (the controls card at start is on).
+	const FGameValues Defaults;
+	FGameValues Off;
+	Off.bControlsReminder = false;
+	TestEqual(TEXT("game: no change"), CountDifferences(Defaults, Defaults), 0);
+	TestEqual(TEXT("game: the reminder off is one change"), CountDifferences(Off, Defaults), 1);
+
+	return true;
+}
+
 // The countdown of the "Keep these display settings?" card: 12 seconds, expiry at exactly 0, and Keep or Revert only while it is pending.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBSettingsRulesCountdownTest, "PlotBuilder.Settings.Rules.Countdown", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FPBSettingsRulesCountdownTest::RunTest(const FString& Parameters)

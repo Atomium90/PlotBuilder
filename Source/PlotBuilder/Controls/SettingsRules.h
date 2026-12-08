@@ -97,6 +97,16 @@ namespace SettingsRules
 		bool operator!=(const FAudioValues& Other) const { return !(*this == Other); }
 	};
 
+	/** What the Game page edits. */
+	struct FGameValues
+	{
+		/** The controls card is open when a map starts. On by default. */
+		bool bControlsReminder = true;
+
+		bool operator==(const FGameValues& Other) const { return bControlsReminder == Other.bControlsReminder; }
+		bool operator!=(const FGameValues& Other) const { return !(*this == Other); }
+	};
+
 	/** The values with every field made valid: field of view and volumes clamped, frame cap normalised. Resolution and window are kept. */
 	FVideoValues Sanitized(const FVideoValues& Values);
 	FAudioValues Sanitized(const FAudioValues& Values);
@@ -107,9 +117,48 @@ namespace SettingsRules
 	 */
 	int32 CountDifferences(const FVideoValues& A, const FVideoValues& B);
 	int32 CountDifferences(const FAudioValues& A, const FAudioValues& B);
+	int32 CountDifferences(const FGameValues& A, const FGameValues& B);
 
 	/** "No changes", "1 change", "3 changes". Used by both counts, with their own suffix added by the widget. */
 	FString ChangeCountLabel(int32 Count);
+
+	// ----- "Start a new game" -----
+
+	/**
+	 *  The two cards that stand between the player and the erasing: the first says what is erased, the second says it cannot be undone.
+	 *  Only a "yes" on the second card erases. Escape or "Cancel" on either closes the flow and nothing is touched. Pure state: the pause
+	 *  menu draws the card of Step and calls Advance on every "yes".
+	 */
+	struct FNewGameFlow
+	{
+		enum class EStep : uint8
+		{
+			/** No card. */
+			Closed,
+
+			/** "Start a new game?": what is erased. */
+			First,
+
+			/** "Are you sure?": it cannot be undone. */
+			Second
+		};
+
+		EStep Step = EStep::Closed;
+
+		/** Opens the first card, from any state (a flow cut short starts again from the first card). */
+		void Open() { Step = EStep::First; }
+
+		/** "Yes" on the open card. The first card leads to the second (false); the second one is the answer that erases (true, the flow closes). With no card open nothing happens (false). */
+		bool Advance();
+
+		/** "Cancel" or Escape. */
+		void Cancel() { Step = EStep::Closed; }
+
+		bool IsOpen() const { return Step != EStep::Closed; }
+	};
+
+	/** What a new game erases, as the first card says it: the money, the tools, the parcel and the house. The settings and the keys stay. */
+	FString NewGameErases();
 
 	// ----- The "Keep these display settings?" countdown -----
 
