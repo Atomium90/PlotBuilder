@@ -7,7 +7,10 @@
 
 class UBorder;
 class UButton;
+class USettingsAudioWidget;
 class USettingsControlsWidget;
+class USettingsSubsystem;
+class USettingsVideoWidget;
 class UTextBlock;
 class UUIStyle;
 class UWidget;
@@ -22,6 +25,10 @@ class UWidgetSwitcher;
  *  It owns Escape. One press does one step, the top of the stack first (ControlsRules::ResolveEscape): stop waiting for a key, close the
  *  card, leave Settings, then resume. It is also the one place that sees every key, mouse button and wheel step before its children, so
  *  while a key cap of the Controls page is waiting for a key it hands them over (USettingsControlsWidget::HandleCapturedKey).
+ *
+ *  The Settings window has a rail of sections (Controls, Video, Audio), each a page of its own with the number of its changed settings
+ *  beside its name. Reset section works on the section that is shown. The "Keep these display settings?" card of the Video page is
+ *  drawn here, on the confirmation layer: USettingsSubsystem says when it opens, every second of its countdown, and when it closes.
  *
  *  Entries that the first version does not do (Main menu, Credits, the notebook) are greyed tiles drawn by the Blueprint, with their
  *  reason. The widget Blueprint only lays it out. The names below are required unless said otherwise.
@@ -89,6 +96,41 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<USettingsControlsWidget> ControlsPage;
 
+	/** The sections of the Settings window, optional so a layout with Controls alone still works: the switcher (0 Controls, 1 Video, 2 Audio), the two pages, and the rail. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidgetSwitcher> SectionSwitcher;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<USettingsVideoWidget> VideoPage;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<USettingsAudioWidget> AudioPage;
+
+	/** A rail entry is a button, the border that draws its background (lifted and outlined when it is the section shown) and, optionally, the number of changed settings. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> ControlsRailButton;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UBorder> ControlsRailLook;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> VideoRailButton;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UBorder> VideoRailLook;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> VideoBadgeText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> AudioRailButton;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UBorder> AudioRailLook;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> AudioBadgeText;
+
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> BackButton;
 
@@ -124,13 +166,30 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> ConfirmNoButton;
 
+	/** The text of the No button ("Cancel", "Revert" on the display card), optional. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ConfirmNoLabel;
+
 private:
 
 	enum class EConfirm : uint8
 	{
 		None,
 		Quit,
-		ResetControls
+		ResetControls,
+		ResetVideo,
+		ResetAudio,
+
+		/** "Keep these display settings?": Yes keeps, No (and Escape) reverts. Opened and closed by the settings subsystem. */
+		KeepDisplay
+	};
+
+	/** The sections of the Settings window, in the order of the switcher. */
+	enum class ESection : uint8
+	{
+		Controls,
+		Video,
+		Audio
 	};
 
 	static constexpr int32 MenuPageIndex = 0;
@@ -160,7 +219,26 @@ private:
 	UFUNCTION()
 	void HandleConfirmNo();
 
+	UFUNCTION()
+	void HandleControlsRail();
+
+	UFUNCTION()
+	void HandleVideoRail();
+
+	UFUNCTION()
+	void HandleAudioRail();
+
+	/** A page's list of changes moved: the numbers on the rail are written again. */
 	void HandleListChanged();
+
+	/** The display card opened, counted a second, or closed. */
+	void HandleKeepChanged();
+
+	/** Shows one section of the Settings window and hides the one that was shown. */
+	void ShowSection(ESection NewSection);
+
+	/** The rail: which entry is the section shown, and the numbers. */
+	void ShowRail();
 
 	void ShowMenuPage();
 	void ShowSettingsPage();
@@ -186,4 +264,7 @@ private:
 
 	PauseRules::EPlace Place = PauseRules::EPlace::Hub;
 	EConfirm Confirm = EConfirm::None;
+	ESection Section = ESection::Controls;
+
+	FDelegateHandle KeepHandle;
 };

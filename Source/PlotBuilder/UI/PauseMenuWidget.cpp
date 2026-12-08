@@ -1,5 +1,7 @@
 #include "PauseMenuWidget.h"
+#include "SettingsAudioWidget.h"
 #include "SettingsControlsWidget.h"
+#include "SettingsVideoWidget.h"
 #include "UIStyle.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
@@ -8,6 +10,8 @@
 #include "Components/WidgetSwitcher.h"
 #include "Containers/Ticker.h"
 #include "Controls/ControlsRules.h"
+#include "Controls/SettingsRules.h"
+#include "Controls/SettingsSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Flow/GameFlowSubsystem.h"
 #include "GameMapsSettings.h"
@@ -41,6 +45,32 @@ void UPauseMenuWidget::NativeOnInitialized()
 	ConfirmNoButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleConfirmNo);
 
 	ControlsPage->OnListChanged.AddUObject(this, &UPauseMenuWidget::HandleListChanged);
+
+	// The sections beyond Controls are there when the layout has them.
+	if (VideoPage)
+	{
+		VideoPage->OnListChanged.AddUObject(this, &UPauseMenuWidget::HandleListChanged);
+	}
+
+	if (AudioPage)
+	{
+		AudioPage->OnListChanged.AddUObject(this, &UPauseMenuWidget::HandleListChanged);
+	}
+
+	if (ControlsRailButton)
+	{
+		ControlsRailButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleControlsRail);
+	}
+
+	if (VideoRailButton)
+	{
+		VideoRailButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleVideoRail);
+	}
+
+	if (AudioRailButton)
+	{
+		AudioRailButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleAudioRail);
+	}
 }
 
 void UPauseMenuWidget::OnScreenOpened()
@@ -57,6 +87,15 @@ void UPauseMenuWidget::OnScreenOpened()
 		Place = PauseRules::EPlace::Hub;
 	}
 
+	// The display card is drawn here: the subsystem says when it opens, counts and closes.
+	if (USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
+	{
+		if (!KeepHandle.IsValid())
+		{
+			KeepHandle = Settings->OnKeepChanged.AddUObject(this, &UPauseMenuWidget::HandleKeepChanged);
+		}
+	}
+
 	ApplyPlace();
 	HideConfirm();
 	ShowMenuPage();
@@ -65,6 +104,26 @@ void UPauseMenuWidget::OnScreenOpened()
 void UPauseMenuWidget::OnScreenClosed()
 {
 	ControlsPage->OnPageHidden();
+
+	if (VideoPage)
+	{
+		VideoPage->OnPageHidden();
+	}
+
+	if (AudioPage)
+	{
+		AudioPage->OnPageHidden();
+	}
+
+	if (USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
+	{
+		Settings->OnKeepChanged.Remove(KeepHandle);
+
+		// The menu closes with the card open (the HUD closed it): nobody kept the new display settings, so the old ones come back.
+		Settings->RevertDisplay();
+	}
+
+	KeepHandle.Reset();
 	HideConfirm();
 
 	Super::OnScreenClosed();
@@ -119,6 +178,17 @@ bool UPauseMenuWidget::IsSettingsOpen() const
 void UPauseMenuWidget::ShowMenuPage()
 {
 	ControlsPage->OnPageHidden();
+
+	if (VideoPage)
+	{
+		VideoPage->OnPageHidden();
+	}
+
+	if (AudioPage)
+	{
+		AudioPage->OnPageHidden();
+	}
+
 	PageSwitcher->SetActiveWidgetIndex(MenuPageIndex);
 	FocusSoon();
 }
@@ -126,21 +196,105 @@ void UPauseMenuWidget::ShowMenuPage()
 void UPauseMenuWidget::ShowSettingsPage()
 {
 	PageSwitcher->SetActiveWidgetIndex(SettingsPageIndex);
-	ControlsPage->OnPageShown();
+
+	// Settings always opens on Controls.
+	ShowSection(ESection::Controls);
 
 	// The button that was clicked is gone from the screen: the keyboard focus goes to the screen itself, which reads Escape.
 	SetKeyboardFocus();
 }
 
-void UPauseMenuWidget::HandleListChanged()
+void UPauseMenuWidget::ShowSection(ESection NewSection)
 {
-	if (!ControlsBadgeText)
+	// A section the layout does not have is not offered: the page stays on Controls.
+	if ((NewSection == ESection::Video && !VideoPage) || (NewSection == ESection::Audio && !AudioPage))
 	{
-		return;
+		NewSection = ESection::Controls;
 	}
 
-	const int32 Changed = ControlsPage->CountChanged();
-	ControlsBadgeText->SetText(Changed > 0 ? FText::AsNumber(Changed) : FText::GetEmpty());
+	ControlsPage->OnPageHidden();
+
+	if (VideoPage)
+	{
+		VideoPage->OnPageHidden();
+	}
+
+	if (AudioPage)
+	{
+		AudioPage->OnPageHidden();
+	}
+
+	Section = NewSection;
+
+	if (SectionSwitcher)
+	{
+		SectionSwitcher->SetActiveWidgetIndex(static_cast<int32>(Section));
+	}
+
+	switch (Section)
+	{
+	case ESection::Video:
+		VideoPage->OnPageShown();
+		break;
+
+	case ESection::Audio:
+		AudioPage->OnPageShown();
+		break;
+
+	default:
+		ControlsPage->OnPageShown();
+		break;
+	}
+
+	ShowRail();
+	SetKeyboardFocus();
+}
+
+void UPauseMenuWidget::ShowRail()
+{
+	const auto Look = [this](UBorder* Border, bool bShown)
+	{
+		if (Border && Style)
+		{
+			Border->SetBrush(UUIStyle::MakeRounded(bShown ? Style->RowActive : FLinearColor::Transparent, 10.f, bShown ? Style->Accent : FLinearColor::Transparent, bShown ? 1.f : 0.f));
+		}
+	};
+
+	Look(ControlsRailLook, Section == ESection::Controls);
+	Look(VideoRailLook, Section == ESection::Video);
+	Look(AudioRailLook, Section == ESection::Audio);
+
+	HandleListChanged();
+}
+
+void UPauseMenuWidget::HandleControlsRail()
+{
+	ShowSection(ESection::Controls);
+}
+
+void UPauseMenuWidget::HandleVideoRail()
+{
+	ShowSection(ESection::Video);
+}
+
+void UPauseMenuWidget::HandleAudioRail()
+{
+	ShowSection(ESection::Audio);
+}
+
+void UPauseMenuWidget::HandleListChanged()
+{
+	const auto Badge = [](UTextBlock* Text, int32 Changed)
+	{
+		if (Text)
+		{
+			Text->SetText(Changed > 0 ? FText::AsNumber(Changed) : FText::GetEmpty());
+		}
+	};
+
+	Badge(ControlsBadgeText, ControlsPage->CountChanged());
+	Badge(VideoBadgeText, VideoPage ? VideoPage->CountChanged() : 0);
+	Badge(AudioBadgeText, AudioPage ? AudioPage->CountChanged() : 0);
 }
 
 void UPauseMenuWidget::FocusSoon()
@@ -211,19 +365,22 @@ void UPauseMenuWidget::HandleQuit()
 
 void UPauseMenuWidget::HandleResetSection()
 {
-	ShowConfirm(EConfirm::ResetControls);
+	ShowConfirm(Section == ESection::Video ? EConfirm::ResetVideo : Section == ESection::Audio ? EConfirm::ResetAudio : EConfirm::ResetControls);
 }
 
 // ---- the confirmation card
 
 void UPauseMenuWidget::ShowConfirm(EConfirm Kind)
 {
+	// The display card is asked again every second to write the new time: only its first showing takes the focus.
+	const bool bFirstShowing = Confirm != Kind;
 	Confirm = Kind;
 
 	FText Title;
 	FText Warning;
 	FText Body;
 	FText Yes;
+	FText No = NSLOCTEXT("Pause", "ConfirmNo", "Cancel");
 	bool bDanger = false;
 
 	if (Kind == EConfirm::ResetControls)
@@ -231,6 +388,38 @@ void UPauseMenuWidget::ShowConfirm(EConfirm Kind)
 		Title = NSLOCTEXT("Pause", "ResetTitle", "Reset controls?");
 		Body = NSLOCTEXT("Pause", "ResetBody", "Every key goes back to its default. The mouse settings stay.");
 		Yes = NSLOCTEXT("Pause", "ResetYes", "Reset");
+	}
+	else if (Kind == EConfirm::ResetVideo)
+	{
+		Title = NSLOCTEXT("Pause", "ResetVideoTitle", "Reset video?");
+		Body = NSLOCTEXT("Pause", "ResetVideoBody", "Every video setting goes back to its default. Press Apply to use them.");
+		Yes = NSLOCTEXT("Pause", "ResetVideoYes", "Reset");
+	}
+	else if (Kind == EConfirm::ResetAudio)
+	{
+		Title = NSLOCTEXT("Pause", "ResetAudioTitle", "Reset audio?");
+		Body = NSLOCTEXT("Pause", "ResetAudioBody", "Every volume goes back to its default, and the sound in the background too.");
+		Yes = NSLOCTEXT("Pause", "ResetAudioYes", "Reset");
+	}
+	else if (Kind == EConfirm::KeepDisplay)
+	{
+		Title = NSLOCTEXT("Pause", "KeepTitle", "Keep these display settings?");
+		Yes = NSLOCTEXT("Pause", "KeepYes", "Keep");
+		No = NSLOCTEXT("Pause", "KeepNo", "Revert");
+
+		// What it goes back to: the resolution if that is what changed, the window mode otherwise.
+		if (const USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
+		{
+			const SettingsRules::FVideoValues& Before = Settings->GetPreviousVideo();
+			const bool bResolution = Before.Resolution != Settings->GetEditedVideo().Resolution;
+
+			const FText Name = bResolution ? FText::FromString(SettingsRules::ResolutionLabel(Before.Resolution))
+				: Before.Window == SettingsRules::EWindowChoice::Fullscreen ? NSLOCTEXT("Pause", "KeepFullscreen", "fullscreen")
+				: Before.Window == SettingsRules::EWindowChoice::Windowed ? NSLOCTEXT("Pause", "KeepWindowed", "windowed")
+				: NSLOCTEXT("Pause", "KeepBorderless", "borderless");
+
+			Body = FText::Format(NSLOCTEXT("Pause", "KeepBody", "Going back to {0} in {1} s"), Name, Settings->GetKeepCountdown().SecondsShown());
+		}
 	}
 	else
 	{
@@ -263,6 +452,11 @@ void UPauseMenuWidget::ShowConfirm(EConfirm Kind)
 	ConfirmBodyText->SetText(Body);
 	ConfirmYesLabel->SetText(Yes);
 
+	if (ConfirmNoLabel)
+	{
+		ConfirmNoLabel->SetText(No);
+	}
+
 	// A quit that loses work is outlined in the danger colour and the focus starts on Cancel; the others are the accent button and take the focus.
 	if (Style)
 	{
@@ -271,6 +465,11 @@ void UPauseMenuWidget::ShowConfirm(EConfirm Kind)
 	}
 
 	ConfirmLayer->SetVisibility(ESlateVisibility::Visible);
+
+	if (!bFirstShowing)
+	{
+		return;
+	}
 
 	if (bDanger)
 	{
@@ -282,6 +481,22 @@ void UPauseMenuWidget::ShowConfirm(EConfirm Kind)
 	}
 }
 
+void UPauseMenuWidget::HandleKeepChanged()
+{
+	const USettingsSubsystem* Settings = USettingsSubsystem::Get(this);
+
+	if (Settings && Settings->GetKeepCountdown().IsPending())
+	{
+		ShowConfirm(EConfirm::KeepDisplay);
+	}
+	else if (Confirm == EConfirm::KeepDisplay)
+	{
+		// Kept, reverted or timed out: the card goes, the page behind it is already drawn again.
+		HideConfirm();
+		SetKeyboardFocus();
+	}
+}
+
 void UPauseMenuWidget::HideConfirm()
 {
 	Confirm = EConfirm::None;
@@ -290,6 +505,15 @@ void UPauseMenuWidget::HideConfirm()
 
 void UPauseMenuWidget::HandleConfirmNo()
 {
+	// Revert (and Escape) on the display card: the old settings come back.
+	if (Confirm == EConfirm::KeepDisplay)
+	{
+		if (USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
+		{
+			Settings->RevertDisplay();
+		}
+	}
+
 	HideConfirm();
 	FocusEntry();
 }
@@ -302,6 +526,25 @@ void UPauseMenuWidget::HandleConfirmYes()
 	if (Asked == EConfirm::ResetControls)
 	{
 		ControlsPage->ResetAll();
+		SetKeyboardFocus();
+	}
+	else if (Asked == EConfirm::ResetVideo)
+	{
+		VideoPage->ResetSection();
+		SetKeyboardFocus();
+	}
+	else if (Asked == EConfirm::ResetAudio)
+	{
+		AudioPage->ResetSection();
+		SetKeyboardFocus();
+	}
+	else if (Asked == EConfirm::KeepDisplay)
+	{
+		if (USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
+		{
+			Settings->KeepDisplay();
+		}
+
 		SetKeyboardFocus();
 	}
 	else if (Asked == EConfirm::Quit)
@@ -328,13 +571,13 @@ void UPauseMenuWidget::DoQuit()
 
 bool UPauseMenuWidget::IsCapturingKey() const
 {
-	return IsSettingsOpen() && ControlsPage->IsCapturing();
+	return IsSettingsOpen() && Section == ESection::Controls && ControlsPage->IsCapturing();
 }
 
 void UPauseMenuWidget::AnswerEscape()
 {
 	ControlsRules::FEscapeState State;
-	State.bCapturingKey = IsSettingsOpen() && (ControlsPage->IsCapturing() || ControlsPage->IsAnswering());
+	State.bCapturingKey = IsSettingsOpen() && Section == ESection::Controls && (ControlsPage->IsCapturing() || ControlsPage->IsAnswering());
 	State.bConfirmOpen = Confirm != EConfirm::None;
 	State.bSettingsOpen = IsSettingsOpen();
 	State.bPauseOpen = true;

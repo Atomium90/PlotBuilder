@@ -96,6 +96,9 @@ public:
 
 	const SettingsRules::FKeepCountdown& GetKeepCountdown() const { return Keep; }
 
+	/** What the game had before the change the card waits on, which Revert puts back. */
+	const SettingsRules::FVideoValues& GetPreviousVideo() const { return PreviousVideo; }
+
 	/** "Keep changes": the new display settings stay and are written. False when no card is open. */
 	bool KeepDisplay();
 
