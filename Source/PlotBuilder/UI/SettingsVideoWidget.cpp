@@ -189,12 +189,10 @@ void USettingsVideoWidget::Refresh()
 		ResolutionList = List;
 		ResolutionCombo->ClearOptions();
 
-		const FIntPoint Native = Settings->GetDefaultVideo().Resolution;
-
+		// The label is the resolution alone: the native one is named in the side panel, and a longer text would need a wider box.
 		for (const FIntPoint& Resolution : ResolutionList)
 		{
-			const FString Label = SettingsRules::ResolutionLabel(Resolution);
-			ResolutionCombo->AddOption(Resolution == Native ? Label + TEXT("  (native)") : Label);
+			ResolutionCombo->AddOption(SettingsRules::ResolutionLabel(Resolution));
 		}
 	}
 
