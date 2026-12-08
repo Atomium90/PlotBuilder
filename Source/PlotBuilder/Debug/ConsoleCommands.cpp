@@ -1081,7 +1081,7 @@ static FAutoConsoleCommandWithWorldAndArgs PbControlsCommand(
 
 static FAutoConsoleCommandWithWorldAndArgs PbSettingsCommand(
 	TEXT("pb.Settings"),
-	TEXT("pb.Settings - prints the video and audio settings (applied and edited values, the countdown, what the engine reports). Video is edited then applied: pb.Settings res <W> <H>, window <fullscreen|borderless|windowed>, vsync <0|1>, cap <fps|0>, fov <70..110> change the edited values, pb.Settings apply applies them (a new resolution or window mode opens the 12 second card: pb.Settings keep or revert answers it), pb.Settings discard drops the edits, pb.Settings reset video|audio puts the defaults back. Audio applies at once and is saved: pb.Settings master <0..100>, effects <0..100>, mute <0|1> (sound off in the background)."),
+	TEXT("pb.Settings - prints the video and audio settings (applied and edited values, the countdown, what the engine reports). Video is edited then applied: pb.Settings res <W> <H>, window <fullscreen|borderless|windowed>, vsync <0|1>, cap <fps|0>, fov <70..110> change the edited values, pb.Settings apply applies them (a new resolution or window mode opens the 12 second card: pb.Settings keep or revert answers it), pb.Settings discard drops the edits, pb.Settings reset video|audio puts the defaults back. Audio applies at once and is saved: pb.Settings master <0..100>, effects <0..100>, mute <0|1> (sound off in the background). pb.Settings reminder <0|1> sets the controls card at the start of a map."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		USettingsSubsystem* Settings = USettingsSubsystem::Get(World);
@@ -1171,6 +1171,13 @@ static FAutoConsoleCommandWithWorldAndArgs PbSettingsCommand(
 			(Verb == TEXT("master") ? Audio.Master : Audio.Effects) = FCString::Atoi(*Value);
 			Settings->SetAudio(Audio);
 			Answer = FString::Printf(TEXT("%s volume %d%%"), *Verb, Verb == TEXT("master") ? Settings->GetAudio().Master : Settings->GetAudio().Effects);
+		}
+		else if (Verb == TEXT("reminder"))
+		{
+			SettingsRules::FGameValues Game = Settings->GetGame();
+			Game.bControlsReminder = Value != TEXT("0");
+			Settings->SetGame(Game);
+			Answer = Game.bControlsReminder ? TEXT("the controls card opens when a map starts") : TEXT("the controls card starts folded");
 		}
 		else if (Verb == TEXT("mute"))
 		{

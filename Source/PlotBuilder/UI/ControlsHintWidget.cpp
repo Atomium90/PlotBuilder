@@ -1,5 +1,6 @@
 #include "ControlsHintWidget.h"
 #include "Components/Widget.h"
+#include "Controls/SettingsSubsystem.h"
 #include "GameFramework/Pawn.h"
 #include "Interaction/HotbarComponent.h"
 #include "Interaction/ToolbeltComponent.h"
@@ -8,8 +9,10 @@ void UControlsHintWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
-	// Folded at the start, whatever the Blueprint says.
-	SetOpen(false);
+	// At the start the card is open or folded as the Game page says, whatever the Blueprint says.
+	const USettingsSubsystem* Settings = USettingsSubsystem::Get(this);
+
+	SetOpen(Settings && Settings->GetGame().bControlsReminder);
 }
 
 void UControlsHintWidget::SetVisibility(ESlateVisibility InVisibility)

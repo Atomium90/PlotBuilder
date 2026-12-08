@@ -8,7 +8,7 @@ class UWidget;
 
 /**
  *  The controls reminder in the top right corner: a card with the keys grouped by what they do, and, while it is
- *  folded, only a small "H  Controls" chip. It starts folded. H opens and folds it. The widget Blueprint only lays it
+ *  folded, only a small "H  Controls" chip. It starts open or folded as the Game page says (open by default). H opens and folds it. The widget Blueprint only lays it
  *  out (the card, the chip, the groups); which groups show comes from what the map allows, read when the card opens.
  *
  *  This is a stand-in for a real onboarding and is meant to be thrown away, so it stays this simple.

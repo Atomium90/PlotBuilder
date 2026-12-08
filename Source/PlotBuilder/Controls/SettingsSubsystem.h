@@ -126,6 +126,21 @@ public:
 	/** The audio values go back to the defaults (applied and saved). */
 	void ResetAudio();
 
+	// ----- Game -----
+
+	const SettingsRules::FGameValues& GetGame() const { return Game; }
+
+	SettingsRules::FGameValues GetDefaultGame() const { return SettingsRules::FGameValues(); }
+
+	/** Applies and writes the values at once (the controls card reads them when a map starts). */
+	void SetGame(const SettingsRules::FGameValues& Values);
+
+	/** "N changed" for the Game page. */
+	int32 CountGameChanged() const;
+
+	/** The values go back to the defaults (saved). Nothing of the progress is touched. */
+	void ResetGame();
+
 	// ----- Field of view -----
 
 	/** Puts the applied field of view on a camera. The player calls it when it is created; ApplyVideo calls it on the player that exists. */
@@ -179,6 +194,7 @@ private:
 	SettingsRules::FVideoValues PreviousVideo;
 
 	SettingsRules::FAudioValues Audio;
+	SettingsRules::FGameValues Game;
 	SettingsRules::FKeepCountdown Keep;
 
 	/** The whole second last announced to OnKeepChanged. */

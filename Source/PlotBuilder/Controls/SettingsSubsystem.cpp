@@ -96,6 +96,8 @@ void USettingsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	Audio = SettingsRules::Sanitized(SettingsRules::FAudioValues{ Save->MasterVolume, Save->EffectsVolume, Save->bMuteInBackground });
 
+	Game.bControlsReminder = Save->bControlsReminder;
+
 	AppliedVideo = ReadVideoFromEngine();
 	EditedVideo = AppliedVideo;
 
@@ -500,6 +502,27 @@ void USettingsSubsystem::HandleActorsInitialized(const UWorld::FActorsInitialize
 	}
 }
 
+// ----- Game -----
+
+void USettingsSubsystem::SetGame(const SettingsRules::FGameValues& Values)
+{
+	Game = Values;
+	Save->bControlsReminder = Game.bControlsReminder;
+
+	SaveSlot();
+	OnChanged.Broadcast();
+}
+
+int32 USettingsSubsystem::CountGameChanged() const
+{
+	return SettingsRules::CountDifferences(Game, GetDefaultGame());
+}
+
+void USettingsSubsystem::ResetGame()
+{
+	SetGame(GetDefaultGame());
+}
+
 // ----- Field of view -----
 
 void USettingsSubsystem::ApplyFieldOfView(UCameraComponent* Camera) const
@@ -537,6 +560,8 @@ FString USettingsSubsystem::Describe() const
 	Text += FString::Printf(TEXT("\nAudio: master %d%%, effects %d%%, mute in background %s | %d changed | effects class %s"),
 		Audio.Master, Audio.Effects, Audio.bMuteInBackground ? TEXT("on") : TEXT("off"), CountAudioChanged(),
 		EffectsClass ? TEXT("found") : TEXT("missing or not loaded yet"));
+
+	Text += FString::Printf(TEXT("\nGame: controls reminder at start %s | %d changed"), Game.bControlsReminder ? TEXT("on") : TEXT("off"), CountGameChanged());
 
 	if (const UGameUserSettings* Engine = SettingsEngineUserSettings())
 	{
