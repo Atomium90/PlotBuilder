@@ -24,7 +24,7 @@ namespace PauseRules
 		switch (Place)
 		{
 		case EPlace::Mission:
-			Plan.Notebook = EEntryState::Disabled;
+			Plan.Notebook = EEntryState::Enabled;
 			Plan.Warehouse = EEntryState::Disabled;
 			break;
 

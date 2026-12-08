@@ -39,7 +39,7 @@ bool FPBPausePlanTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("home: back to the warehouse works"), Home.Warehouse == EEntryState::Enabled);
 
 	const FEntryPlan Mission = PlanFor(EPlace::Mission);
-	TestTrue(TEXT("mission: the notebook is shown, greyed"), Mission.Notebook == EEntryState::Disabled);
+	TestTrue(TEXT("mission: the notebook entry works"), Mission.Notebook == EEntryState::Enabled);
 	TestTrue(TEXT("mission: the warehouse is shown, greyed (the way out is the truck)"), Mission.Warehouse == EEntryState::Disabled);
 
 	return true;

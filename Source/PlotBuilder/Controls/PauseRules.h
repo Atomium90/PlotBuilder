@@ -28,7 +28,7 @@ namespace PauseRules
 	/** The entries whose state depends on the place. Resume, Settings and Quit are always there, and the greyed placeholders (Main menu, Credits) do not change. */
 	struct FEntryPlan
 	{
-		/** The mission notebook: only in a mission. Greyed in this first version, the notebook has its own key (N). */
+		/** The mission notebook: only in a mission, where the entry opens it (it has its own key too, N). */
 		EEntryState Notebook = EEntryState::Hidden;
 
 		/** Back to the warehouse: only where it can work. In a mission the way out is the truck, so it is shown greyed with that reason. */
