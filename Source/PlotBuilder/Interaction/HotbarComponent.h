@@ -258,6 +258,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Hotbar")
 	void CycleSelection(int32 Direction, bool bBuildablesOnly = false);
 
+	/** How many hotbar slots qualify (see CycleSelection). Build mode asks it to know whether the wheel has anywhere to go. */
+	int32 CountQualifying(bool bBuildablesOnly) const;
+
+	/** Whether the selected slot qualifies. */
+	bool SelectedQualifies(bool bBuildablesOnly) const;
+
 	/**
 	 *  If the current selection doesn't already qualify (see CycleSelection), snaps it to the
 	 *  first qualifying hotbar slot found. Leaves the selection untouched otherwise - unlike

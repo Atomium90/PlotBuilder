@@ -580,6 +580,26 @@ void UHotbarComponent::CycleSelection(int32 Direction, bool bBuildablesOnly)
 	// No qualifying slot anywhere in the hotbar - leave SelectedIndex untouched.
 }
 
+int32 UHotbarComponent::CountQualifying(bool bBuildablesOnly) const
+{
+	const int32 HotbarSize = FMath::Min(NumColumns, Slots.Num());
+	int32 Count = 0;
+
+	for (int32 i = 0; i < HotbarSize; ++i)
+	{
+		Count += SlotQualifies(Slots[i], bBuildablesOnly) ? 1 : 0;
+	}
+
+	return Count;
+}
+
+bool UHotbarComponent::SelectedQualifies(bool bBuildablesOnly) const
+{
+	const int32 HotbarSize = FMath::Min(NumColumns, Slots.Num());
+
+	return SelectedIndex >= 0 && SelectedIndex < HotbarSize && SlotQualifies(Slots[SelectedIndex], bBuildablesOnly);
+}
+
 bool UHotbarComponent::EnsureValidSelection(bool bBuildablesOnly)
 {
 	const int32 HotbarSize = FMath::Min(NumColumns, Slots.Num());

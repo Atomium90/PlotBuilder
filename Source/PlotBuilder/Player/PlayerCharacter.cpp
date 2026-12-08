@@ -15,9 +15,11 @@
 #include "Interaction/InteractionComponent.h"
 #include "Interaction/PhysicsManipulationComponent.h"
 #include "Interaction/HotbarComponent.h"
+#include "Interaction/HotbarCycleRules.h"
 #include "Interaction/BuildModeComponent.h"
 #include "Interaction/ShopItemRow.h"
 #include "Interaction/ToolbeltComponent.h"
+#include "UI/PlayerMessages.h"
 #include "Interaction/PaintBrushComponent.h"
 #include "Interaction/ShopCartComponent.h"
 #include "Destruction/Damageable.h"
@@ -287,7 +289,27 @@ void APlayerCharacter::CycleSelectionInput(const FInputActionValue& Value)
 
 	if (Direction != 0 && HotbarComponent)
 	{
-		HotbarComponent->CycleSelection(Direction, BuildModeComponent && BuildModeComponent->IsBuildModeActive());
+		const bool bBuilding = BuildModeComponent && BuildModeComponent->IsBuildModeActive();
+
+		// Build mode visits only what it can place: when that leaves the wheel nowhere to go, the player is told why instead of seeing it do nothing.
+		if (bBuilding)
+		{
+			const HotbarCycleRules::EAnswer Answer = HotbarCycleRules::AnswerFor(HotbarComponent->CountQualifying(true), HotbarComponent->SelectedQualifies(true));
+
+			if (Answer != HotbarCycleRules::EAnswer::Moves)
+			{
+				if (UPlayerMessages* Messages = UPlayerMessages::Get(this))
+				{
+					Messages->Notify(Answer == HotbarCycleRules::EAnswer::NothingToPlace
+						? NSLOCTEXT("Hotbar", "WheelNothingToPlace", "Build mode: no piece or prop in the hotbar to place.")
+						: NSLOCTEXT("Hotbar", "WheelOnlyOne", "Build mode: only one piece or prop in the hotbar."), EMessageTone::Info, 2.f);
+				}
+
+				return;
+			}
+		}
+
+		HotbarComponent->CycleSelection(Direction, bBuilding);
 	}
 }
 
