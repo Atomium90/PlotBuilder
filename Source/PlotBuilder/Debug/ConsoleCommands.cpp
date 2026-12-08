@@ -11,6 +11,7 @@
 #include "Contracts/MissionDirector.h"
 #include "Contracts/MissionResultSubsystem.h"
 #include "Controls/ControlsSubsystem.h"
+#include "Controls/SettingsSubsystem.h"
 #include "Destruction/CrushDetectionComponent.h"
 #include "Destruction/DamageLogSubsystem.h"
 #include "Destruction/Damageable.h"
@@ -1076,6 +1077,115 @@ static FAutoConsoleCommandWithWorldAndArgs PbControlsCommand(
 		}
 
 		Controls->ShowOnScreen(15.f);
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs PbSettingsCommand(
+	TEXT("pb.Settings"),
+	TEXT("pb.Settings - prints the video and audio settings (applied and edited values, the countdown, what the engine reports). Video is edited then applied: pb.Settings res <W> <H>, window <fullscreen|borderless|windowed>, vsync <0|1>, cap <fps|0>, fov <70..110> change the edited values, pb.Settings apply applies them (a new resolution or window mode opens the 12 second card: pb.Settings keep or revert answers it), pb.Settings discard drops the edits, pb.Settings reset video|audio puts the defaults back. Audio applies at once and is saved: pb.Settings master <0..100>, effects <0..100>, mute <0|1> (sound off in the background)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		USettingsSubsystem* Settings = USettingsSubsystem::Get(World);
+
+		if (!Settings)
+		{
+			UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Settings: no settings subsystem (no game instance yet)"));
+			return;
+		}
+
+		const FString Verb = Args.Num() > 0 ? Args[0].ToLower() : FString();
+		const FString Value = Args.Num() > 1 ? Args[1].ToLower() : FString();
+		FString Answer;
+
+		SettingsRules::FVideoValues Video = Settings->GetEditedVideo();
+		SettingsRules::FAudioValues Audio = Settings->GetAudio();
+
+		if (Verb == TEXT("res"))
+		{
+			if (Args.Num() < 3)
+			{
+				UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Settings res <W> <H>: two numbers are needed"));
+				return;
+			}
+
+			Video.Resolution = FIntPoint(FCString::Atoi(*Args[1]), FCString::Atoi(*Args[2]));
+			Settings->SetEditedVideo(Video);
+			Answer = FString::Printf(TEXT("edited resolution %s (pb.Settings apply to use it)"), *SettingsRules::ResolutionLabel(Settings->GetEditedVideo().Resolution));
+		}
+		else if (Verb == TEXT("window"))
+		{
+			Video.Window = Value == TEXT("fullscreen") ? SettingsRules::EWindowChoice::Fullscreen : Value == TEXT("windowed") ? SettingsRules::EWindowChoice::Windowed : SettingsRules::EWindowChoice::Borderless;
+			Settings->SetEditedVideo(Video);
+			Answer = TEXT("edited window mode (pb.Settings apply to use it)");
+		}
+		else if (Verb == TEXT("vsync"))
+		{
+			Video.bVSync = Value != TEXT("0");
+			Settings->SetEditedVideo(Video);
+			Answer = TEXT("edited V-Sync (pb.Settings apply to use it)");
+		}
+		else if (Verb == TEXT("cap"))
+		{
+			Video.FrameCap = FCString::Atoi(*Value);
+			Settings->SetEditedVideo(Video);
+			Answer = FString::Printf(TEXT("edited frame cap %s (pb.Settings apply to use it)"), *SettingsRules::FrameCapLabel(Settings->GetEditedVideo().FrameCap));
+		}
+		else if (Verb == TEXT("fov"))
+		{
+			Video.FieldOfView = FCString::Atoi(*Value);
+			Settings->SetEditedVideo(Video);
+			Answer = FString::Printf(TEXT("edited field of view %d (pb.Settings apply to use it)"), Settings->GetEditedVideo().FieldOfView);
+		}
+		else if (Verb == TEXT("apply"))
+		{
+			Settings->ApplyVideo();
+			Answer = Settings->GetKeepCountdown().IsPending() ? TEXT("applied, the card is open: pb.Settings keep or pb.Settings revert") : TEXT("applied and saved");
+		}
+		else if (Verb == TEXT("keep"))
+		{
+			Answer = Settings->KeepDisplay() ? TEXT("display settings kept and saved") : TEXT("no card is open");
+		}
+		else if (Verb == TEXT("revert"))
+		{
+			Answer = Settings->RevertDisplay() ? TEXT("display settings reverted") : TEXT("no card is open");
+		}
+		else if (Verb == TEXT("discard"))
+		{
+			Settings->DiscardEditedVideo();
+			Answer = TEXT("edits dropped");
+		}
+		else if (Verb == TEXT("reset"))
+		{
+			if (Value == TEXT("audio"))
+			{
+				Settings->ResetAudio();
+				Answer = TEXT("audio back to the defaults (applied and saved)");
+			}
+			else
+			{
+				Settings->ResetEditedVideo();
+				Answer = TEXT("video edits set to the defaults (pb.Settings apply to use them)");
+			}
+		}
+		else if (Verb == TEXT("master") || Verb == TEXT("effects"))
+		{
+			(Verb == TEXT("master") ? Audio.Master : Audio.Effects) = FCString::Atoi(*Value);
+			Settings->SetAudio(Audio);
+			Answer = FString::Printf(TEXT("%s volume %d%%"), *Verb, Verb == TEXT("master") ? Settings->GetAudio().Master : Settings->GetAudio().Effects);
+		}
+		else if (Verb == TEXT("mute"))
+		{
+			Audio.bMuteInBackground = Value != TEXT("0");
+			Settings->SetAudio(Audio);
+			Answer = Audio.bMuteInBackground ? TEXT("sound off in the background") : TEXT("sound stays on in the background");
+		}
+
+		if (!Answer.IsEmpty())
+		{
+			UE_LOG(LogPlotBuilder, Log, TEXT("pb.Settings: %s"), *Answer);
+			PBDebug::Message(USettingsSubsystem::MessageKey + 1, 8.f, FColor::Yellow, FString::Printf(TEXT("pb.Settings: %s"), *Answer));
+		}
+
+		Settings->ShowOnScreen(15.f);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs PbPauseCommand(
