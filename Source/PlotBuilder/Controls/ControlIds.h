@@ -26,6 +26,18 @@ namespace ControlIds
 		return Id;
 	}
 
+	inline const FName& ToolUse()
+	{
+		static const FName Id(TEXT("Tool_Use"));
+		return Id;
+	}
+
+	inline const FName& ToolSecond()
+	{
+		static const FName Id(TEXT("Tool_Second"));
+		return Id;
+	}
+
 	inline const FName& Notebook()
 	{
 		static const FName Id(TEXT("Menu_Notebook"));

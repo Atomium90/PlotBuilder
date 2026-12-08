@@ -1,4 +1,6 @@
 #include "ToolbeltComponent.h"
+#include "Controls/ControlIds.h"
+#include "Controls/ControlsSubsystem.h"
 #include "Debug/DebugDisplay.h"
 #include "PhysicsManipulationComponent.h"
 #include "PaintBrushComponent.h"
@@ -209,23 +211,27 @@ FText UToolbeltComponent::GetSlotName(int32 Index) const
 
 FText UToolbeltComponent::GetSlotHint(int32 Index) const
 {
+	// The hints name the keys of the use and second-use actions as the player has set them ("Left click" and "Right click" by default).
+	const FText Use = FText::FromString(UControlsSubsystem::KeyTextOf(this, ControlIds::ToolUse(), TEXT("Left click")));
+	const FText Second = FText::FromString(UControlsSubsystem::KeyTextOf(this, ControlIds::ToolSecond(), TEXT("Right click")));
+
 	switch (Index)
 	{
 	case HandsSlotIndex:
-		return NSLOCTEXT("Toolbelt", "HandsHint", "Left click: grab  |  Right click: throw");
+		return FText::Format(NSLOCTEXT("Toolbelt", "HandsHint", "{0}: grab  |  {1}: throw"), Use, Second);
 	case ChargeSlotIndex:
 	{
-		const FText Hint = NSLOCTEXT("Toolbelt", "ChargeHint", "Left click: place  |  Right click: throw, then detonate");
+		const FText Hint = FText::Format(NSLOCTEXT("Toolbelt", "ChargeHint", "{0}: place  |  {1}: throw, then detonate"), Use, Second);
 		const int32 Stock = GetChargeStock();
 		return Stock == INDEX_NONE ? Hint : FText::Format(NSLOCTEXT("Toolbelt", "ChargeHintStock", "{0}  |  {1} in stock"), Hint, Stock);
 	}
 	case FirstMeleeSlotIndex:
 	case FirstMeleeSlotIndex + 1:
-		return NSLOCTEXT("Toolbelt", "MeleeHint", "Left click: swing");
+		return FText::Format(NSLOCTEXT("Toolbelt", "MeleeHint", "{0}: swing"), Use);
 	case FirstMeleeSlotIndex + 2:
-		return NSLOCTEXT("Toolbelt", "JackhammerHint", "Hold left click");
+		return FText::Format(NSLOCTEXT("Toolbelt", "JackhammerHint", "Hold {0}"), Use);
 	case BrushSlotIndex:
-		return NSLOCTEXT("Toolbelt", "BrushHint", "Left click: paint the piece you look at");
+		return FText::Format(NSLOCTEXT("Toolbelt", "BrushHint", "{0}: paint the piece you look at"), Use);
 	default:
 		return FText::GetEmpty();
 	}
