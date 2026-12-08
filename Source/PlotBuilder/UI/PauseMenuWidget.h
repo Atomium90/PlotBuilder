@@ -3,12 +3,14 @@
 #include "CoreMinimal.h"
 #include "GameScreenWidget.h"
 #include "Controls/PauseRules.h"
+#include "Controls/SettingsRules.h"
 #include "PauseMenuWidget.generated.h"
 
 class UBorder;
 class UButton;
 class USettingsAudioWidget;
 class USettingsControlsWidget;
+class USettingsGameWidget;
 class USettingsSubsystem;
 class USettingsVideoWidget;
 class UTextBlock;
@@ -26,7 +28,7 @@ class UWidgetSwitcher;
  *  card, leave Settings, then resume. It is also the one place that sees every key, mouse button and wheel step before its children, so
  *  while a key cap of the Controls page is waiting for a key it hands them over (USettingsControlsWidget::HandleCapturedKey).
  *
- *  The Settings window has a rail of sections (Controls, Video, Audio), each a page of its own with the number of its changed settings
+ *  The Settings window has a rail of sections (Controls, Video, Audio, Game), each a page of its own with the number of its changed settings
  *  beside its name. Reset section works on the section that is shown. The "Keep these display settings?" card of the Video page is
  *  drawn here, on the confirmation layer: USettingsSubsystem says when it opens, every second of its countdown, and when it closes.
  *
@@ -106,6 +108,9 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<USettingsAudioWidget> AudioPage;
 
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<USettingsGameWidget> GamePage;
+
 	/** A rail entry is a button, the border that draws its background (lifted and outlined when it is the section shown) and, optionally, the number of changed settings. */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UButton> ControlsRailButton;
@@ -130,6 +135,25 @@ protected:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> AudioBadgeText;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> GameRailButton;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UBorder> GameRailLook;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> GameBadgeText;
+
+	/** The mission notebook entry (a mission only: it opens the notebook) and the Credits entry and its way back. All optional. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> NotebookButton;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> CreditsButton;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> CreditsBackButton;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UButton> BackButton;
@@ -179,6 +203,11 @@ private:
 		ResetControls,
 		ResetVideo,
 		ResetAudio,
+		ResetGame,
+
+		/** "Start a new game?" then "Are you sure?" (SettingsRules::FNewGameFlow): only the yes of the second one erases. */
+		NewGameFirst,
+		NewGameSecond,
 
 		/** "Keep these display settings?": Yes keeps, No (and Escape) reverts. Opened and closed by the settings subsystem. */
 		KeepDisplay
@@ -189,11 +218,15 @@ private:
 	{
 		Controls,
 		Video,
-		Audio
+		Audio,
+		Game
 	};
 
 	static constexpr int32 MenuPageIndex = 0;
 	static constexpr int32 SettingsPageIndex = 1;
+
+	/** The Credits page, when the layout has one (a third page of the page switcher). */
+	static constexpr int32 CreditsPageIndex = 2;
 
 	UFUNCTION()
 	void HandleResume();
@@ -227,6 +260,26 @@ private:
 
 	UFUNCTION()
 	void HandleAudioRail();
+
+	UFUNCTION()
+	void HandleGameRail();
+
+	UFUNCTION()
+	void HandleNotebook();
+
+	UFUNCTION()
+	void HandleCredits();
+
+	UFUNCTION()
+	void HandleCreditsBack();
+
+	/** "Start a new game..." was pressed on the Game page. */
+	void HandleNewGameRequested();
+
+	bool IsCreditsOpen() const;
+
+	/** The second yes: erases the progress and starts again at the warehouse. */
+	void DoNewGame();
 
 	/** A page's list of changes moved: the numbers on the rail are written again. */
 	void HandleListChanged();
@@ -265,6 +318,7 @@ private:
 	PauseRules::EPlace Place = PauseRules::EPlace::Hub;
 	EConfirm Confirm = EConfirm::None;
 	ESection Section = ESection::Controls;
+	SettingsRules::FNewGameFlow NewGame;
 
 	FDelegateHandle KeepHandle;
 };

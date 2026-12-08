@@ -1,6 +1,7 @@
 #include "PauseMenuWidget.h"
 #include "SettingsAudioWidget.h"
 #include "SettingsControlsWidget.h"
+#include "SettingsGameWidget.h"
 #include "SettingsVideoWidget.h"
 #include "UIStyle.h"
 #include "Components/Border.h"
@@ -14,6 +15,7 @@
 #include "Controls/SettingsSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Flow/GameFlowSubsystem.h"
+#include "GameHUDWidget.h"
 #include "GameMapsSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "Home/HomeDirector.h"
@@ -55,6 +57,32 @@ void UPauseMenuWidget::NativeOnInitialized()
 	if (AudioPage)
 	{
 		AudioPage->OnListChanged.AddUObject(this, &UPauseMenuWidget::HandleListChanged);
+	}
+
+	if (GamePage)
+	{
+		GamePage->OnListChanged.AddUObject(this, &UPauseMenuWidget::HandleListChanged);
+		GamePage->OnNewGameRequested.AddUObject(this, &UPauseMenuWidget::HandleNewGameRequested);
+	}
+
+	if (GameRailButton)
+	{
+		GameRailButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleGameRail);
+	}
+
+	if (NotebookButton)
+	{
+		NotebookButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleNotebook);
+	}
+
+	if (CreditsButton)
+	{
+		CreditsButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleCredits);
+	}
+
+	if (CreditsBackButton)
+	{
+		CreditsBackButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleCreditsBack);
 	}
 
 	if (ControlsRailButton)
@@ -115,6 +143,13 @@ void UPauseMenuWidget::OnScreenClosed()
 		AudioPage->OnPageHidden();
 	}
 
+	if (GamePage)
+	{
+		GamePage->OnPageHidden();
+	}
+
+	NewGame.Cancel();
+
 	if (USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
 	{
 		Settings->OnKeepChanged.Remove(KeepHandle);
@@ -157,6 +192,11 @@ void UPauseMenuWidget::ApplyPlace()
 
 	WarehouseTile->SetVisibility(Plan.Warehouse == PauseRules::EEntryState::Hidden ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
 
+	if (NotebookButton)
+	{
+		NotebookButton->SetIsEnabled(Plan.Notebook == PauseRules::EEntryState::Enabled);
+	}
+
 	const bool bWarehouseOn = Plan.Warehouse == PauseRules::EEntryState::Enabled;
 	WarehouseButton->SetIsEnabled(bWarehouseOn);
 	WarehouseReasonText->SetVisibility(bWarehouseOn ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
@@ -189,6 +229,11 @@ void UPauseMenuWidget::ShowMenuPage()
 		AudioPage->OnPageHidden();
 	}
 
+	if (GamePage)
+	{
+		GamePage->OnPageHidden();
+	}
+
 	PageSwitcher->SetActiveWidgetIndex(MenuPageIndex);
 	FocusSoon();
 }
@@ -207,7 +252,7 @@ void UPauseMenuWidget::ShowSettingsPage()
 void UPauseMenuWidget::ShowSection(ESection NewSection)
 {
 	// A section the layout does not have is not offered: the page stays on Controls.
-	if ((NewSection == ESection::Video && !VideoPage) || (NewSection == ESection::Audio && !AudioPage))
+	if ((NewSection == ESection::Video && !VideoPage) || (NewSection == ESection::Audio && !AudioPage) || (NewSection == ESection::Game && !GamePage))
 	{
 		NewSection = ESection::Controls;
 	}
@@ -222,6 +267,11 @@ void UPauseMenuWidget::ShowSection(ESection NewSection)
 	if (AudioPage)
 	{
 		AudioPage->OnPageHidden();
+	}
+
+	if (GamePage)
+	{
+		GamePage->OnPageHidden();
 	}
 
 	Section = NewSection;
@@ -239,6 +289,10 @@ void UPauseMenuWidget::ShowSection(ESection NewSection)
 
 	case ESection::Audio:
 		AudioPage->OnPageShown();
+		break;
+
+	case ESection::Game:
+		GamePage->OnPageShown();
 		break;
 
 	default:
@@ -263,6 +317,7 @@ void UPauseMenuWidget::ShowRail()
 	Look(ControlsRailLook, Section == ESection::Controls);
 	Look(VideoRailLook, Section == ESection::Video);
 	Look(AudioRailLook, Section == ESection::Audio);
+	Look(GameRailLook, Section == ESection::Game);
 
 	HandleListChanged();
 }
@@ -282,6 +337,47 @@ void UPauseMenuWidget::HandleAudioRail()
 	ShowSection(ESection::Audio);
 }
 
+void UPauseMenuWidget::HandleGameRail()
+{
+	ShowSection(ESection::Game);
+}
+
+void UPauseMenuWidget::HandleNotebook()
+{
+	// The HUD closes the pause menu (and gives the game its clock back) before it opens the notebook.
+	if (UGameHUDWidget* Hud = UGameHUDWidget::Find(this))
+	{
+		Hud->OpenMenu(UGameHUDWidget::NotebookMenuName);
+	}
+}
+
+bool UPauseMenuWidget::IsCreditsOpen() const
+{
+	return PageSwitcher->GetChildrenCount() > CreditsPageIndex && PageSwitcher->GetActiveWidgetIndex() == CreditsPageIndex;
+}
+
+void UPauseMenuWidget::HandleCredits()
+{
+	if (PageSwitcher->GetChildrenCount() > CreditsPageIndex)
+	{
+		PageSwitcher->SetActiveWidgetIndex(CreditsPageIndex);
+
+		// The button that was clicked is gone from the screen: the keyboard focus goes to the screen itself, which reads Escape.
+		SetKeyboardFocus();
+	}
+}
+
+void UPauseMenuWidget::HandleCreditsBack()
+{
+	ShowMenuPage();
+}
+
+void UPauseMenuWidget::HandleNewGameRequested()
+{
+	NewGame.Open();
+	ShowConfirm(EConfirm::NewGameFirst);
+}
+
 void UPauseMenuWidget::HandleListChanged()
 {
 	const auto Badge = [](UTextBlock* Text, int32 Changed)
@@ -295,6 +391,7 @@ void UPauseMenuWidget::HandleListChanged()
 	Badge(ControlsBadgeText, ControlsPage->CountChanged());
 	Badge(VideoBadgeText, VideoPage ? VideoPage->CountChanged() : 0);
 	Badge(AudioBadgeText, AudioPage ? AudioPage->CountChanged() : 0);
+	Badge(GameBadgeText, GamePage ? GamePage->CountChanged() : 0);
 }
 
 void UPauseMenuWidget::FocusSoon()
@@ -365,7 +462,7 @@ void UPauseMenuWidget::HandleQuit()
 
 void UPauseMenuWidget::HandleResetSection()
 {
-	ShowConfirm(Section == ESection::Video ? EConfirm::ResetVideo : Section == ESection::Audio ? EConfirm::ResetAudio : EConfirm::ResetControls);
+	ShowConfirm(Section == ESection::Video ? EConfirm::ResetVideo : Section == ESection::Audio ? EConfirm::ResetAudio : Section == ESection::Game ? EConfirm::ResetGame : EConfirm::ResetControls);
 }
 
 // ---- the confirmation card
@@ -400,6 +497,25 @@ void UPauseMenuWidget::ShowConfirm(EConfirm Kind)
 		Title = NSLOCTEXT("Pause", "ResetAudioTitle", "Reset audio?");
 		Body = NSLOCTEXT("Pause", "ResetAudioBody", "Every volume goes back to its default, and the sound in the background too.");
 		Yes = NSLOCTEXT("Pause", "ResetAudioYes", "Reset");
+	}
+	else if (Kind == EConfirm::ResetGame)
+	{
+		Title = NSLOCTEXT("Pause", "ResetGameTitle", "Reset game settings?");
+		Body = NSLOCTEXT("Pause", "ResetGameBody", "The controls card at start goes back to on. Your progress is not touched.");
+		Yes = NSLOCTEXT("Pause", "ResetGameYes", "Reset");
+	}
+	else if (Kind == EConfirm::NewGameFirst)
+	{
+		Title = NSLOCTEXT("Pause", "NewGameTitle", "Start a new game?");
+		Body = FText::Format(NSLOCTEXT("Pause", "NewGameBody", "This erases your {0}. Your settings and keys stay."), FText::FromString(SettingsRules::NewGameErases()));
+		Yes = NSLOCTEXT("Pause", "NewGameYes", "Continue");
+	}
+	else if (Kind == EConfirm::NewGameSecond)
+	{
+		Title = NSLOCTEXT("Pause", "NewGameSureTitle", "Are you sure?");
+		Warning = NSLOCTEXT("Pause", "NewGameSureWarning", "Everything is erased and cannot be recovered.");
+		Yes = NSLOCTEXT("Pause", "NewGameSureYes", "Erase and start over");
+		bDanger = true;
 	}
 	else if (Kind == EConfirm::KeepDisplay)
 	{
@@ -505,6 +621,12 @@ void UPauseMenuWidget::HideConfirm()
 
 void UPauseMenuWidget::HandleConfirmNo()
 {
+	// Cancel or Escape on a card of "Start a new game" ends the flow: nothing is erased.
+	if (Confirm == EConfirm::NewGameFirst || Confirm == EConfirm::NewGameSecond)
+	{
+		NewGame.Cancel();
+	}
+
 	// Revert (and Escape) on the display card: the old settings come back.
 	if (Confirm == EConfirm::KeepDisplay)
 	{
@@ -538,6 +660,23 @@ void UPauseMenuWidget::HandleConfirmYes()
 		AudioPage->ResetSection();
 		SetKeyboardFocus();
 	}
+	else if (Asked == EConfirm::ResetGame)
+	{
+		GamePage->ResetSection();
+		SetKeyboardFocus();
+	}
+	else if (Asked == EConfirm::NewGameFirst)
+	{
+		NewGame.Advance();
+		ShowConfirm(EConfirm::NewGameSecond);
+	}
+	else if (Asked == EConfirm::NewGameSecond)
+	{
+		if (NewGame.Advance())
+		{
+			DoNewGame();
+		}
+	}
 	else if (Asked == EConfirm::KeepDisplay)
 	{
 		if (USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
@@ -550,6 +689,17 @@ void UPauseMenuWidget::HandleConfirmYes()
 	else if (Asked == EConfirm::Quit)
 	{
 		DoQuit();
+	}
+}
+
+void UPauseMenuWidget::DoNewGame()
+{
+	// The HUD gives the game its input and its clock back first, then the progress is erased and the warehouse opens.
+	OnCloseRequested.Broadcast();
+
+	if (UGameFlowSubsystem* Flow = UGameFlowSubsystem::Get(this))
+	{
+		Flow->StartNewGame();
 	}
 }
 
@@ -579,7 +729,7 @@ void UPauseMenuWidget::AnswerEscape()
 	ControlsRules::FEscapeState State;
 	State.bCapturingKey = IsSettingsOpen() && Section == ESection::Controls && (ControlsPage->IsCapturing() || ControlsPage->IsAnswering());
 	State.bConfirmOpen = Confirm != EConfirm::None;
-	State.bSettingsOpen = IsSettingsOpen();
+	State.bSettingsOpen = IsSettingsOpen() || IsCreditsOpen();
 	State.bPauseOpen = true;
 
 	switch (ControlsRules::ResolveEscape(State))
