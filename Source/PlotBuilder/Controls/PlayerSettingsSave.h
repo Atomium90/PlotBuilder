@@ -5,9 +5,12 @@
 #include "PlayerSettingsSave.generated.h"
 
 /**
- *  What the player sets in the Settings screen that is not a key: the mouse. UControlsSubsystem holds the one live copy and writes it
- *  to the "Settings" slot. It is apart from the progress save on purpose: a new game (pb.ResetProgress) must not change how the
- *  player likes their mouse. The keys have their own file, written by Enhanced Input.
+ *  What the player sets in the Settings screen that is not a key and that the engine does not keep itself: the mouse, the field of
+ *  view, the volumes and the sound in the background. USettingsSubsystem holds the one live copy and writes it to the "Settings" slot
+ *  (UControlsSubsystem reads the mouse from the same object, so two writers never overwrite each other). The resolution, the window
+ *  mode, V-Sync and the frame cap live in the engine's own GameUserSettings file. The slot is apart from the progress save on
+ *  purpose: a new game (pb.ResetProgress) must not change how the player likes their mouse. The keys have their own file, written
+ *  by Enhanced Input.
  */
 UCLASS()
 class UPlayerSettingsSave : public USaveGame
@@ -23,4 +26,20 @@ public:
 	/** Moving the mouse up looks down. */
 	UPROPERTY(SaveGame)
 	bool bInvertLook = false;
+
+	/** Horizontal field of view of the player's camera, in degrees (SettingsRules::FieldOfViewMin to FieldOfViewMax). */
+	UPROPERTY(SaveGame)
+	int32 FieldOfView = 90;
+
+	/** Master volume, in percent. */
+	UPROPERTY(SaveGame)
+	int32 MasterVolume = 100;
+
+	/** Volume of the effects (impacts, collapses, tools), in percent. */
+	UPROPERTY(SaveGame)
+	int32 EffectsVolume = 100;
+
+	/** The game goes silent when its window loses focus. On by default, like the engine. */
+	UPROPERTY(SaveGame)
+	bool bMuteInBackground = true;
 };

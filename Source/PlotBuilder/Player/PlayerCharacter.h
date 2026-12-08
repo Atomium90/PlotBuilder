@@ -225,6 +225,9 @@ protected:
 
 protected:
 
+	/** Puts the field of view of the Settings screen on the camera: the player is made again on every map, the engine keeps no field of view. */
+	virtual void BeginPlay() override;
+
 	/** Set up input action bindings */
 	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
 

@@ -3,6 +3,7 @@
 #include "PlayerCharacter.h"
 #include "Debug/DebugDisplay.h"
 #include "Controls/ControlsSubsystem.h"
+#include "Controls/SettingsSubsystem.h"
 #include "GameFramework/PlayerController.h"
 #include "Animation/AnimInstance.h"
 #include "Camera/CameraComponent.h"
@@ -85,6 +86,16 @@ APlayerCharacter::APlayerCharacter()
 
 	// Accumulated crush energy from Falling pieces, stun gating for movement/camera/tool input
 	CrushDetectionComponent = CreateDefaultSubobject<UCrushDetectionComponent>(TEXT("CrushDetectionComponent"));
+}
+
+void APlayerCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (const USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
+	{
+		Settings->ApplyFieldOfView(FirstPersonCameraComponent);
+	}
 }
 
 void APlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

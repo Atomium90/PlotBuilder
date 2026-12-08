@@ -1,9 +1,11 @@
 #include "Controls/ControlsSubsystem.h"
 #include "Controls/PlayerSettingsSave.h"
+#include "Controls/SettingsSubsystem.h"
 #include "Blueprint/UserWidget.h"
 #include "Debug/DebugDisplay.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/InputSettings.h"
@@ -13,8 +15,6 @@
 #include "Kismet/GameplayStatics.h"
 #include "PlotBuilder.h"
 #include "UserSettings/EnhancedInputUserSettings.h"
-
-const FString UControlsSubsystem::SlotName = TEXT("Settings");
 
 namespace
 {
@@ -82,11 +82,13 @@ void UControlsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	Super::Initialize(Collection);
 
-	if (UGameplayStatics::DoesSaveGameExist(SlotName, UserIndex))
+	// The settings slot has one owner, the game instance's settings subsystem (made before any local player): the mouse is read from its object.
+	if (const USettingsSubsystem* Settings = GetSettings())
 	{
-		MouseSettings = Cast<UPlayerSettingsSave>(UGameplayStatics::LoadGameFromSlot(SlotName, UserIndex));
+		MouseSettings = Settings->GetSave();
 	}
 
+	// Without it (it cannot be missing in a game) the mouse settings live in memory only.
 	if (!MouseSettings)
 	{
 		MouseSettings = Cast<UPlayerSettingsSave>(UGameplayStatics::CreateSaveGameObject(UPlayerSettingsSave::StaticClass()));
@@ -133,6 +135,14 @@ UEnhancedInputUserSettings* UControlsSubsystem::GetInputSettings() const
 	const UEnhancedInputLocalPlayerSubsystem* Input = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer);
 
 	return Input ? Input->GetUserSettings() : nullptr;
+}
+
+USettingsSubsystem* UControlsSubsystem::GetSettings() const
+{
+	const ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	const UGameInstance* GameInstance = LocalPlayer ? LocalPlayer->GetGameInstance() : nullptr;
+
+	return GameInstance ? GameInstance->GetSubsystem<USettingsSubsystem>() : nullptr;
 }
 
 bool UControlsSubsystem::IsEnabled() const
@@ -558,9 +568,13 @@ void UControlsSubsystem::SetLookInverted(bool bInvert)
 
 void UControlsSubsystem::SaveMouse() const
 {
-	if (!UGameplayStatics::SaveGameToSlot(MouseSettings, SlotName, UserIndex))
+	if (const USettingsSubsystem* Settings = GetSettings())
 	{
-		UE_LOG(LogPlotBuilder, Warning, TEXT("UControlsSubsystem: could not write the %s slot, the mouse settings are kept in memory only."), *SlotName);
+		Settings->SaveSlot();
+	}
+	else
+	{
+		UE_LOG(LogPlotBuilder, Warning, TEXT("UControlsSubsystem: no settings subsystem, the mouse settings are kept in memory only."));
 	}
 }
 

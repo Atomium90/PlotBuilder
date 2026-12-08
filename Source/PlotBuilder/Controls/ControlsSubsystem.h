@@ -9,6 +9,7 @@ class APlayerController;
 class UEnhancedInputUserSettings;
 class UInputMappingContext;
 class UPlayerSettingsSave;
+class USettingsSubsystem;
 class UUserWidget;
 
 DECLARE_MULTICAST_DELEGATE(FOnControlsChanged);
@@ -37,7 +38,8 @@ struct FControlsLine
 /**
  *  The keys and the mouse of the local player, for the Settings screen and for the screens that print a key. It wraps Enhanced Input's
  *  user settings (which hold the keys, rebuild the input when one changes and write their own file) and adds what the engine does not
- *  have: the rules of ControlsRules (conflicts, swap keys, reserved keys), and the mouse settings (UPlayerSettingsSave).
+ *  have: the rules of ControlsRules (conflicts, swap keys, reserved keys), and the mouse settings (UPlayerSettingsSave, the object
+ *  USettingsSubsystem owns and writes, so the mouse and the video and audio settings share one slot without overwriting each other).
  *
  *  The list comes from the input mapping contexts: every mapping marked as player mappable there, with its name, label and group, in
  *  the order the contexts and their mappings are listed. A new remappable action is therefore a change in the context, not in code.
@@ -52,9 +54,6 @@ class UControlsSubsystem : public ULocalPlayerSubsystem
 	GENERATED_BODY()
 
 public:
-
-	/** Save slot of the mouse settings. */
-	static const FString SlotName;
 
 	/** On-screen message key of ShowOnScreen. */
 	static constexpr int32 MessageKey = 7800;
@@ -148,6 +147,9 @@ public:
 
 private:
 
+	/** The settings subsystem of the game instance, which owns the "Settings" slot. */
+	USettingsSubsystem* GetSettings() const;
+
 	/** Enhanced Input's settings of this player, or nullptr when they are off. */
 	UEnhancedInputUserSettings* GetInputSettings() const;
 
@@ -182,6 +184,4 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UPlayerSettingsSave> MouseSettings;
-
-	static constexpr int32 UserIndex = 0;
 };
