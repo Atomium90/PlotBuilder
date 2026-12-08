@@ -34,10 +34,12 @@ The validated screens of the interface (PC terminal, debrief, HUD, notebook, sho
 | Select in the hotbar | Mouse Wheel |
 | Shop / Bag | B / I |
 | Mission notebook (in a mission) | N |
-| Controls reminder | H (folded at the start, as a small chip in the top right corner) |
-| Pause menu (Resume, Settings, Back to the warehouse from the home, Quit) | Esc |
+| Controls reminder | H (open at the start of a map unless the Game setting says otherwise, then a small chip in the top right corner) |
+| Pause menu (Resume, Mission notebook in a mission, Settings, Back to the warehouse from the home, Credits, Quit) | Esc |
 
-Esc freezes the game at the hub, in a mission and at the home. In Settings, Controls, a slider sets the mouse sensitivity and a switch inverts the vertical look, and every action of the Move, Tools, Menus and Build mode groups can be given two keys (click a key, press the new one; a key already in use asks to swap, `Del` empties a slot, a line or the whole page can be reset). The table above lists the defaults. The settings are kept between sessions. Two console commands help: `pb.Pause` opens the menu where Esc would stop the editor's play session, and `pb.Controls` prints every line with its keys (see [`TECHNICAL.md`](Docs/TECHNICAL.md), "Debugging tools").
+Esc freezes the game at the hub, in a mission and at the home. In Settings, Controls, a slider sets the mouse sensitivity and a switch inverts the vertical look, and every action of the Move, Tools, Menus and Build mode groups can be given two keys (click a key, press the new one; a key already in use asks to swap, `Del` empties a slot, a line or the whole page can be reset). The table above lists the defaults, and the labels of the screens follow a remapped key. A search box over the list finds an action by its name, its group or its keys. The settings are kept between sessions.
+
+Settings has three more sections. Video sets the field of view, V-Sync, the frame-rate cap, the window mode and the resolution; nothing changes until Apply, and a new resolution or window mode asks "Keep these display settings?" and goes back by itself after 12 seconds. Audio sets the master and the effects volume and whether the game goes silent in the background. Game sets whether the controls card opens at the start of a map, and holds Start a new game, which erases the money, tools, parcel and house after two confirmations (the settings and keys stay). Credits lists what comes from elsewhere. Console commands help: `pb.Pause` opens the menu where Esc would stop the editor's play session, `pb.Controls` prints every line with its keys, `pb.Settings` prints and changes the video, audio and game settings, and `pb.NewGame` does what Start a new game does (see [`TECHNICAL.md`](Docs/TECHNICAL.md), "Debugging tools"). The resolution and the window mode only change in a game launched with `-game` or in a packaged build, not in the editor's play window.
 
 In the shop, the plus and minus of a row fill the cart (Shift moves ten at a time) and Confirm buys it all or nothing. In the bag, a left click picks up or places a stack and a right click places a single item.
 
