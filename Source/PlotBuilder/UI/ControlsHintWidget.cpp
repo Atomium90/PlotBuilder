@@ -15,6 +15,29 @@ void UControlsHintWidget::NativeConstruct()
 	SetOpen(Settings && Settings->GetGame().bControlsReminder);
 }
 
+void UControlsHintWidget::NativeDestruct()
+{
+	if (RefreshHandle.IsValid())
+	{
+		FTSTicker::GetCoreTicker().RemoveTicker(RefreshHandle);
+		RefreshHandle.Reset();
+	}
+
+	Super::NativeDestruct();
+}
+
+bool UControlsHintWidget::HandleRefreshTick(float /*DeltaTime*/)
+{
+	if (!bOpen)
+	{
+		RefreshHandle.Reset();
+		return false;
+	}
+
+	RefreshGroups();
+	return true;
+}
+
 void UControlsHintWidget::SetVisibility(ESlateVisibility InVisibility)
 {
 	const bool bFold = InVisibility == ESlateVisibility::Collapsed || InVisibility == ESlateVisibility::Hidden;
@@ -37,6 +60,11 @@ void UControlsHintWidget::SetOpen(const bool bInOpen)
 	if (bOpen)
 	{
 		RefreshGroups();
+
+		if (!RefreshHandle.IsValid())
+		{
+			RefreshHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UControlsHintWidget::HandleRefreshTick), 0.5f);
+		}
 	}
 
 	Panel->SetVisibility(bOpen ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);

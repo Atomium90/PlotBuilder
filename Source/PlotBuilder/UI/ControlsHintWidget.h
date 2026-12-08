@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Containers/Ticker.h"
 #include "ControlsHintWidget.generated.h"
 
 class UWidget;
@@ -35,6 +36,7 @@ public:
 protected:
 
 	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
 
 	/** The full card with every group. */
 	UPROPERTY(meta = (BindWidget))
@@ -56,6 +58,11 @@ private:
 
 	/** Shows or hides the groups the current map has no use for. */
 	void RefreshGroups();
+
+	/** The groups are read again while the card is open: at the start of a map the pawn and the belt lock (the hub sets it a moment after the HUD exists) are not there yet. */
+	bool HandleRefreshTick(float DeltaTime);
+
+	FTSTicker::FDelegateHandle RefreshHandle;
 
 	bool bOpen = false;
 };
