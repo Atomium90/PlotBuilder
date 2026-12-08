@@ -111,6 +111,12 @@ namespace ControlsRules
 	 */
 	float LookScale(float Slider);
 
+	/**
+	 *  Whether a line of the list shows for what the player typed in the search box: the text, trimmed, is somewhere in the name of the
+	 *  action, its group or its keys, whatever the case. An empty text shows every line.
+	 */
+	bool MatchesSearch(const FString& Query, const FString& Label, const FString& Category, const FString& Keys);
+
 	/** What is open when Escape is pressed, from the top of the stack down. */
 	struct FEscapeState
 	{

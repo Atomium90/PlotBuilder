@@ -184,6 +184,16 @@ namespace ControlsRules
 		return FString();
 	}
 
+	bool MatchesSearch(const FString& Query, const FString& Label, const FString& Category, const FString& Keys)
+	{
+		const FString Wanted = Query.TrimStartAndEnd();
+
+		return Wanted.IsEmpty()
+			|| Label.Contains(Wanted, ESearchCase::IgnoreCase)
+			|| Category.Contains(Wanted, ESearchCase::IgnoreCase)
+			|| Keys.Contains(Wanted, ESearchCase::IgnoreCase);
+	}
+
 	FString KeyLabel(const FKey& Key)
 	{
 		if (!Key.IsValid())

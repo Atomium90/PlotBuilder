@@ -9,6 +9,7 @@
 class UBorder;
 class UButton;
 class UControlRowWidget;
+class UEditableTextBox;
 class UScrollBox;
 class USlider;
 class UTextBlock;
@@ -96,6 +97,13 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> InvertText;
 
+	/** The search box over the list ("Search 24 actions") and the text shown when nothing matches. Both optional. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UEditableTextBox> SearchBox;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> NoResultText;
+
 	/** "3 changed", or "2 actions have no key". */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> FooterText;
@@ -128,6 +136,12 @@ protected:
 	TObjectPtr<UButton> ResetRowButton;
 
 private:
+
+	UFUNCTION()
+	void HandleSearchChanged(const FText& Text);
+
+	/** Whether a line shows for the text typed in the search box. */
+	bool IsShownBySearch(const FControlsLine& Line) const;
 
 	UFUNCTION()
 	void HandleSliderChanged(float Value);
@@ -184,6 +198,9 @@ private:
 
 	UPROPERTY()
 	TMap<FName, TObjectPtr<UControlRowWidget>> Rows;
+
+	/** What the search box holds, as the list was last made from it. */
+	FString SearchQuery;
 
 	FName SelectedId;
 

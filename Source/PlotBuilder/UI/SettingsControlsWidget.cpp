@@ -2,6 +2,7 @@
 #include "ControlRowWidget.h"
 #include "UIStyle.h"
 #include "Components/Border.h"
+#include "Components/EditableTextBox.h"
 #include "Components/Button.h"
 #include "Components/ScrollBox.h"
 #include "Components/Slider.h"
@@ -54,6 +55,11 @@ void USettingsControlsWidget::NativeOnInitialized()
 	CancelButton->OnClicked.AddUniqueDynamic(this, &USettingsControlsWidget::HandleCancelClicked);
 	SwapButton->OnClicked.AddUniqueDynamic(this, &USettingsControlsWidget::HandleSwapClicked);
 	ResetRowButton->OnClicked.AddUniqueDynamic(this, &USettingsControlsWidget::HandleResetRowClicked);
+
+	if (SearchBox)
+	{
+		SearchBox->OnTextChanged.AddUniqueDynamic(this, &USettingsControlsWidget::HandleSearchChanged);
+	}
 }
 
 void USettingsControlsWidget::NativeDestruct()
@@ -75,6 +81,14 @@ void USettingsControlsWidget::OnPageShown()
 	SelectedId = NAME_None;
 	bCapturing = false;
 	bConflictOpen = false;
+
+	// The list always starts whole. The query is cleared first, so the box's own change notice finds nothing to redo.
+	SearchQuery.Reset();
+
+	if (SearchBox)
+	{
+		SearchBox->SetText(FText::GetEmpty());
+	}
 
 	RebuildList();
 	ShowMouse();
@@ -174,9 +188,17 @@ void USettingsControlsWidget::RebuildList()
 	};
 
 	FString Group;
+	int32 Shown = 0;
 
 	for (const FControlsLine& Line : Lines)
 	{
+		// The search hides the lines that do not match, and the title of a group with no line left.
+		if (!IsShownBySearch(Line))
+		{
+			continue;
+		}
+
+		++Shown;
 		const FString LineGroup = Line.Category.ToString();
 
 		if (LineGroup != Group)
@@ -197,6 +219,40 @@ void USettingsControlsWidget::RebuildList()
 			ListHost->AddChild(Row);
 		}
 	}
+
+	if (NoResultText)
+	{
+		NoResultText->SetVisibility(Shown == 0 && !Lines.IsEmpty() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+
+	if (SearchBox)
+	{
+		SearchBox->SetHintText(FText::Format(NSLOCTEXT("Controls", "SearchHint", "Search {0} actions"), Lines.Num()));
+	}
+}
+
+bool USettingsControlsWidget::IsShownBySearch(const FControlsLine& Line) const
+{
+	const FText Keys = Line.Row.bFixed ? Line.FixedKeyText : KeysText(Line.Row.Primary, Line.Row.Alternate);
+
+	return ControlsRules::MatchesSearch(SearchQuery, Line.Label.ToString(), Line.Category.ToString(), Keys.ToString());
+}
+
+void USettingsControlsWidget::HandleSearchChanged(const FText& Text)
+{
+	const FString Typed = Text.ToString();
+
+	if (Typed == SearchQuery)
+	{
+		return;
+	}
+
+	// A key cap waiting for a key or a question about a swap does not survive its line leaving the list.
+	CancelOpenState();
+
+	SearchQuery = Typed;
+	RebuildList();
+	ShowSelected();
 }
 
 void USettingsControlsWidget::RefreshList()
@@ -211,7 +267,8 @@ void USettingsControlsWidget::RefreshList()
 		bSame = Fresh[Index].Row.Id == Lines[Index].Row.Id;
 	}
 
-	if (!bSame)
+	// A search on a key's name can change which lines show when a key changes: the list is made again then.
+	if (!bSame || !SearchQuery.IsEmpty())
 	{
 		RebuildList();
 		return;

@@ -217,6 +217,25 @@ bool FPBControlsRulesLabelTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// The search box keeps a line when the text is in its name, its group or its keys, whatever the case, and an empty text keeps every line.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBControlsRulesSearchTest, "PlotBuilder.Controls.Rules.Search", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBControlsRulesSearchTest::RunTest(const FString& Parameters)
+{
+	using namespace ControlsRules;
+
+	TestTrue(TEXT("empty text keeps the line"), MatchesSearch(TEXT(""), TEXT("Move left"), TEXT("Move"), TEXT("Q")));
+	TestTrue(TEXT("spaces only keep the line"), MatchesSearch(TEXT("   "), TEXT("Move left"), TEXT("Move"), TEXT("Q")));
+	TestTrue(TEXT("part of the name"), MatchesSearch(TEXT("left"), TEXT("Move left"), TEXT("Move"), TEXT("Q")));
+	TestTrue(TEXT("the case does not matter"), MatchesSearch(TEXT("LEFT"), TEXT("Move left"), TEXT("Tools"), TEXT("Q")));
+	TestTrue(TEXT("the text is trimmed"), MatchesSearch(TEXT("  left  "), TEXT("Move left"), TEXT("Move"), TEXT("Q")));
+	TestTrue(TEXT("the group"), MatchesSearch(TEXT("tools"), TEXT("Next"), TEXT("Tools"), TEXT("Right arrow")));
+	TestTrue(TEXT("the keys"), MatchesSearch(TEXT("left click"), TEXT("Use tool"), TEXT("Tools"), TEXT("Left click / Z")));
+	TestTrue(TEXT("a single letter finds its key"), MatchesSearch(TEXT("z"), TEXT("Use tool"), TEXT("Tools"), TEXT("Left click / Z")));
+	TestFalse(TEXT("nothing matches"), MatchesSearch(TEXT("jump"), TEXT("Use tool"), TEXT("Tools"), TEXT("Left click / Z")));
+
+	return true;
+}
+
 // Escape takes one step at a time, from the top of the stack: capture, confirmation card, Settings page, pause menu, another screen, then the pause opens.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBControlsRulesEscapeTest, "PlotBuilder.Controls.Rules.Escape", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FPBControlsRulesEscapeTest::RunTest(const FString& Parameters)
