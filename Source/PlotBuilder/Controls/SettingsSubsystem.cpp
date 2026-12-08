@@ -6,6 +6,7 @@
 #include "Debug/DebugDisplay.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -16,6 +17,7 @@
 #include "PlotBuilder.h"
 #include "Sound/SoundClass.h"
 #include "Sound/SoundMix.h"
+#include "Widgets/SWindow.h"
 
 const FString USettingsSubsystem::SlotName = TEXT("Settings");
 
@@ -165,7 +167,94 @@ SettingsRules::FVideoValues USettingsSubsystem::ReadVideoFromEngine() const
 
 	Values.FieldOfView = Save->FieldOfView;
 
-	return SettingsRules::Sanitized(Values);
+	SettingsRules::FVideoValues Result = SettingsRules::Sanitized(Values);
+	NormalizeDisplay(Result);
+	return Result;
+}
+
+bool USettingsSubsystem::ReadDisplay(FIntPoint& OutSize, SettingsRules::EWindowChoice& OutWindow) const
+{
+	// In the editor the play window lives inside the editor: its size is the editor's, not a setting.
+	if (GIsEditor || !GEngine || !GEngine->GameViewport)
+	{
+		return false;
+	}
+
+	const TSharedPtr<SWindow> Window = GEngine->GameViewport->GetWindow();
+	FVector2D Size = FVector2D::ZeroVector;
+	GEngine->GameViewport->GetViewportSize(Size);
+
+	if (!Window.IsValid() || Size.X < 1.0 || Size.Y < 1.0)
+	{
+		return false;
+	}
+
+	OutSize = FIntPoint(FMath::RoundToInt(Size.X), FMath::RoundToInt(Size.Y));
+	OutWindow = SettingsWindowFromEngine(Window->GetWindowMode());
+	return true;
+}
+
+void USettingsSubsystem::NormalizeDisplay(SettingsRules::FVideoValues& Values) const
+{
+	const UGameUserSettings* Engine = SettingsEngineUserSettings();
+
+	if (!Engine)
+	{
+		return;
+	}
+
+	if (Values.Window == SettingsRules::EWindowChoice::Borderless)
+	{
+		Values.Resolution = Engine->GetDesktopResolution();
+	}
+	else if (Values.Window == SettingsRules::EWindowChoice::Fullscreen)
+	{
+		// An exclusive fullscreen can only be a mode the screen has: any other size ends at the screen's own, so it is not offered.
+		TArray<FIntPoint> Supported;
+
+		if (UKismetSystemLibrary::GetSupportedFullscreenResolutions(Supported) && !Supported.IsEmpty() && !Supported.Contains(Values.Resolution))
+		{
+			const FIntPoint Desktop = Engine->GetDesktopResolution();
+			Values.Resolution = Supported.Contains(Desktop) ? Desktop : SettingsRules::BuildResolutionList(Supported, FIntPoint(0, 0))[0];
+		}
+	}
+}
+
+void USettingsSubsystem::SyncWithDisplay()
+{
+	FIntPoint Size;
+	SettingsRules::EWindowChoice Window;
+
+	if (Keep.IsPending() || !ReadDisplay(Size, Window))
+	{
+		return;
+	}
+
+	SettingsRules::FVideoValues Real = AppliedVideo;
+	Real.Window = Window;
+	Real.Resolution = Size;
+	NormalizeDisplay(Real);
+
+	if (Real == AppliedVideo)
+	{
+		return;
+	}
+
+	UE_LOG(LogPlotBuilder, Log, TEXT("USettingsSubsystem: the game window is %s, %s; the settings said %s, %s. The settings follow the window."),
+		*SettingsRules::ResolutionLabel(Real.Resolution), SettingsWindowText(Real.Window),
+		*SettingsRules::ResolutionLabel(AppliedVideo.Resolution), SettingsWindowText(AppliedVideo.Window));
+
+	// Edits the player has not applied yet stay: only an untouched page follows the window.
+	const bool bHadEdits = EditedVideo != AppliedVideo;
+
+	AppliedVideo = Real;
+
+	if (!bHadEdits)
+	{
+		EditedVideo = Real;
+	}
+
+	OnChanged.Broadcast();
 }
 
 SettingsRules::FVideoValues USettingsSubsystem::GetDefaultVideo() const
@@ -189,6 +278,7 @@ void USettingsSubsystem::SetEditedVideo(const SettingsRules::FVideoValues& Value
 	}
 
 	EditedVideo = SettingsRules::Sanitized(Values);
+	NormalizeDisplay(EditedVideo);
 	OnChanged.Broadcast();
 }
 
@@ -215,6 +305,12 @@ int32 USettingsSubsystem::CountVideoNotApplied() const
 TArray<FIntPoint> USettingsSubsystem::GetResolutionList() const
 {
 	TArray<FIntPoint> FromEngine;
+
+	// Borderless fills the screen at its own resolution: there is nothing to choose.
+	if (EditedVideo.Window == SettingsRules::EWindowChoice::Borderless)
+	{
+		return SettingsRules::BuildResolutionList(FromEngine, EditedVideo.Resolution);
+	}
 
 	// A device that does not answer leaves the list empty: BuildResolutionList then still offers the current resolution.
 	if (EditedVideo.Window == SettingsRules::EWindowChoice::Windowed)
@@ -303,6 +399,7 @@ void USettingsSubsystem::ApplyVideo()
 	}
 
 	EditedVideo = SettingsRules::Sanitized(EditedVideo);
+	NormalizeDisplay(EditedVideo);
 
 	if (EditedVideo == AppliedVideo)
 	{
@@ -341,6 +438,25 @@ bool USettingsSubsystem::KeepDisplay()
 
 	StopKeepTicker();
 	AppliedVideo = EditedVideo;
+
+	// What is kept is what the window really became: an exclusive fullscreen the screen cannot do at the asked size ends at its own.
+	FIntPoint Size;
+	SettingsRules::EWindowChoice Window;
+
+	if (ReadDisplay(Size, Window))
+	{
+		AppliedVideo.Window = Window;
+		AppliedVideo.Resolution = Size;
+		NormalizeDisplay(AppliedVideo);
+		EditedVideo = AppliedVideo;
+
+		if (UGameUserSettings* Engine = SettingsEngineUserSettings())
+		{
+			Engine->SetScreenResolution(AppliedVideo.Resolution);
+			Engine->SetFullscreenMode(SettingsWindowToEngine(AppliedVideo.Window));
+		}
+	}
+
 	WriteVideo();
 
 	OnKeepChanged.Broadcast();
@@ -562,6 +678,14 @@ FString USettingsSubsystem::Describe() const
 		EffectsClass ? TEXT("found") : TEXT("missing or not loaded yet"));
 
 	Text += FString::Printf(TEXT("\nGame: controls reminder at start %s | %d changed"), Game.bControlsReminder ? TEXT("on") : TEXT("off"), CountGameChanged());
+
+	FIntPoint WindowSize;
+	SettingsRules::EWindowChoice WindowMode;
+
+	if (ReadDisplay(WindowSize, WindowMode))
+	{
+		Text += FString::Printf(TEXT("\nGame window now: %s, %s"), *SettingsRules::ResolutionLabel(WindowSize), SettingsWindowText(WindowMode));
+	}
 
 	if (const UGameUserSettings* Engine = SettingsEngineUserSettings())
 	{

@@ -104,6 +104,9 @@ void USettingsVideoWidget::OnPageShown()
 
 	if (Settings && !ChangedHandle.IsValid())
 	{
+		// The window may not be what the settings say (see SyncWithDisplay): the page shows the real one.
+		Settings->SyncWithDisplay();
+
 		ChangedHandle = Settings->OnChanged.AddUObject(this, &USettingsVideoWidget::HandleSettingsChanged);
 		Settings->DiscardEditedVideo();
 	}
@@ -202,6 +205,9 @@ void USettingsVideoWidget::Refresh()
 	{
 		ResolutionCombo->SetSelectedIndex(ResolutionIndex);
 	}
+
+	// Borderless fills the screen at its own resolution: the dropdown is shown but not offered.
+	ResolutionCombo->SetIsEnabled(Edited.Window != EWindowChoice::Borderless);
 
 	ShowFooter();
 	ShowSelected();
@@ -316,7 +322,9 @@ void USettingsVideoWidget::ShowSelected()
 
 	default:
 		Name = NSLOCTEXT("Video", "ResolutionName", "Resolution");
-		What = NSLOCTEXT("Video", "ResolutionWhat", "The size of the picture. It applies when you press Apply, then asks you to confirm.");
+		What = Settings->GetEditedVideo().Window == EWindowChoice::Borderless
+			? NSLOCTEXT("Video", "ResolutionBorderless", "Borderless fills the screen at its own resolution. Choose Windowed or Fullscreen to pick another size.")
+			: NSLOCTEXT("Video", "ResolutionWhat", "The size of the picture. It applies when you press Apply, then asks you to confirm.");
 		break;
 	}
 

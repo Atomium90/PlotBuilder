@@ -89,7 +89,15 @@ public:
 	 */
 	void ApplyVideo();
 
-	/** The resolutions the dropdown shows for the current window mode, largest first (the engine's list, plus the current one). */
+	/**
+	 *  Puts the applied values in line with the window the game really has (mode and size of its viewport), which the stored
+	 *  settings can disagree with: the game may start in a window while the file says borderless, and an exclusive fullscreen
+	 *  that the screen cannot do at the asked size ends at the screen's own. Does nothing in the editor, while a card is open,
+	 *  or when there is no game window yet. The page calls it when it opens.
+	 */
+	void SyncWithDisplay();
+
+	/** The resolutions the dropdown shows for the current window mode, largest first (the engine's list, plus the current one). Borderless has the screen's own resolution alone. */
 	TArray<FIntPoint> GetResolutionList() const;
 
 	// ----- The "Keep these display settings?" card -----
@@ -160,6 +168,12 @@ public:
 private:
 
 	static constexpr int32 UserIndex = 0;
+
+	/** The real mode and size of the game window. False in the editor and before the window exists. */
+	bool ReadDisplay(FIntPoint& OutSize, SettingsRules::EWindowChoice& OutWindow) const;
+
+	/** Borderless always uses the resolution of the screen: the resolution of such values is that one. */
+	void NormalizeDisplay(SettingsRules::FVideoValues& Values) const;
 
 	/** What the engine says now: resolution, window mode, V-Sync and frame cap from GameUserSettings, the field of view from the slot. */
 	SettingsRules::FVideoValues ReadVideoFromEngine() const;
