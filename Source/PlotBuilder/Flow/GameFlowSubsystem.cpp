@@ -6,7 +6,11 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "GameMapsSettings.h"
 #include "Home/HomeDirector.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
+#include "Progress/ProgressSubsystem.h"
 #include "PlotBuilder.h"
 #include "UI/GameHUDWidget.h"
 
@@ -61,6 +65,24 @@ bool UGameFlowSubsystem::GatherFacts(FGameFlowFacts& OutFacts) const
 
 	OutFacts = Read;
 	return true;
+}
+
+void UGameFlowSubsystem::StartNewGame()
+{
+	if (UProgressSubsystem* Progress = UProgressSubsystem::Get(this))
+	{
+		Progress->Reset();
+	}
+
+	if (UContractSubsystem* Contracts = UContractSubsystem::Get(this))
+	{
+		Contracts->ClearActiveContract();
+	}
+
+	UE_LOG(LogPlotBuilder, Log, TEXT("UGameFlowSubsystem: new game, the progress is erased."));
+
+	// The warehouse is the project's default map.
+	UGameplayStatics::OpenLevel(this, FName(*FPackageName::ObjectPathToPackageName(UGameMapsSettings::GetGameDefaultMap())));
 }
 
 void UGameFlowSubsystem::Refresh()

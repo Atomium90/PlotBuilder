@@ -134,6 +134,20 @@ static FAutoConsoleCommandWithWorldAndArgs PbResetProgressCommand(
 		Progress->ShowOnScreen(10.f);
 	}));
 
+static FAutoConsoleCommandWithWorldAndArgs PbNewGameCommand(
+	TEXT("pb.NewGame"),
+	TEXT("pb.NewGame - what the Game page's \"Start a new game\" does after its two cards: erases the progress (money, tools, parcel, house) and the contract in progress, then opens the warehouse. The settings and the keys stay. Back up Saved/SaveGames first when a real save is at stake."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& /*Args*/, UWorld* World)
+	{
+		if (UGameFlowSubsystem* Flow = UGameFlowSubsystem::Get(World))
+		{
+			Flow->StartNewGame();
+			return;
+		}
+
+		UE_LOG(LogPlotBuilder, Warning, TEXT("pb.NewGame: no game flow subsystem (no game instance)"));
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs PbGiveAllToolsCommand(
 	TEXT("pb.GiveAllTools"),
 	TEXT("pb.GiveAllTools - adds the crowbar and the jackhammer to the owned tools (saved). For a demo or a test of a map where the tools are something to buy."),

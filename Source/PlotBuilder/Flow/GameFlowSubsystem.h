@@ -45,6 +45,13 @@ public:
 	/** Looks at the game now instead of waiting for the next poll. Does nothing while no world exists (a level change in progress): the last state stands. */
 	void Refresh();
 
+	/**
+	 *  "Start a new game": erases the progress (the money, the tools, the parcel and the house, back to the first-game values of
+	 *  UProgressSubsystem::Reset) and the contract in progress, then opens the warehouse, the map a new player starts in. The settings
+	 *  and the keys are other slots and stay. The house is not saved on the way out: that notice is what writes it, and it is not sent.
+	 */
+	void StartNewGame();
+
 	/** One line: the state and the facts it was worked out from. */
 	FString Describe() const;
 
