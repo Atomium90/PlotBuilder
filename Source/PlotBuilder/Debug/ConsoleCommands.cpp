@@ -24,6 +24,7 @@
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "ProfilingDebugging/MiscTrace.h"
 #include "Progress/ProgressSubsystem.h"
+#include "Progress/ReputationRules.h"
 #include "Props/PhysicsProp.h"
 #include "UI/GameHUDWidget.h"
 #include "Player/PlayerCharacter.h"
@@ -484,6 +485,41 @@ static FAutoConsoleCommandWithWorldAndArgs PbSetTierCommand(
 		Contracts->ShowOnScreen(30.f);
 	}));
 
+static FAutoConsoleCommandWithWorldAndArgs PbReputationCommand(
+	TEXT("pb.Reputation"),
+	TEXT("pb.Reputation [n] - prints the reputation, its tier and how far the next tier is. With n (0 or more) it sets the real number, saved, and the board is drawn again if its tier changed. It can fall under a tier threshold: the floor only holds for the changes a mission makes. pb.SetTier forces the board's tier without touching the reputation."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UProgressSubsystem* Progress = World ? UProgressSubsystem::Get(World) : nullptr;
+		UContractSubsystem* Contracts = World ? UContractSubsystem::Get(World) : nullptr;
+
+		if (!Progress || !Contracts)
+		{
+			UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Reputation: no progress or contract subsystem (no game instance)"));
+			return;
+		}
+
+		if (!Args.IsEmpty())
+		{
+			Progress->SetReputation(FCString::Atof(*Args[0]));
+			Contracts->EnsureFreshOffers();
+		}
+
+		const UReputationRules* Rules = Contracts->GetReputationRules();
+		const float Reputation = Progress->GetReputation();
+
+		float Next = 0.f;
+		const FString NextText = Rules->GetNextThreshold(Reputation, Next)
+			? FString::Printf(TEXT("next tier at %.1f, %.1f to go"), Next, Next - Reputation)
+			: FString(TEXT("last tier reached"));
+		const FString ForcedText = Contracts->HasTierOverride() ? FString::Printf(TEXT(", board forced to %d"), Contracts->GetPlayerTier()) : FString();
+
+		const FString Text = FString::Printf(TEXT("Reputation %.1f | tier %d%s | %s"), Reputation, Rules->TierOf(Reputation), *ForcedText, *NextText);
+
+		UE_LOG(LogPlotBuilder, Log, TEXT("%s"), *Text);
+		PBDebug::Message(UProgressSubsystem::ReputationMessageKey, 15.f, FColor::Cyan, Text);
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs PbShowOffersCommand(
 	TEXT("pb.ShowOffers"),
 	TEXT("pb.ShowOffers - prints the contract board as it stands (the three offers and the active contract), on screen and in the log. Draws nothing new."),
@@ -577,7 +613,7 @@ static FAutoConsoleCommandWithWorldAndArgs PbShowNotebookCommand(
 
 static FAutoConsoleCommandWithWorldAndArgs PbSettleCommand(
 	TEXT("pb.Settle"),
-	TEXT("pb.Settle - ends the mission as the truck does, without travelling: works the report out, pays it into the player's money if a contract was taken (once: a second run does nothing until the mission starts again), closes the contract and keeps the report for the hub's debrief (pb.ShowDebrief). Needs the level's AMissionDirector."),
+	TEXT("pb.Settle - ends the mission as the truck does, without travelling: works the report out, pays it into the player's money and moves the reputation by the report's Quality if a contract was taken (once: a second run does nothing until the mission starts again), closes the contract and keeps the report for the hub's debrief (pb.ShowDebrief). Needs the level's AMissionDirector."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& /*Args*/, UWorld* World)
 	{
 		UMissionResultSubsystem* Results = World ? UMissionResultSubsystem::Get(World) : nullptr;
@@ -597,7 +633,8 @@ static FAutoConsoleCommandWithWorldAndArgs PbSettleCommand(
 		}
 
 		const UProgressSubsystem* Progress = UProgressSubsystem::Get(World);
-		UE_LOG(LogPlotBuilder, Log, TEXT("pb.Settle: payout %d, money now %d."), Report.Payout, Progress ? Progress->GetMoney() : 0);
+		UE_LOG(LogPlotBuilder, Log, TEXT("pb.Settle: payout %d, money now %d, quality %.2f, reputation %+.1f, now %.1f."),
+			Report.Payout, Progress ? Progress->GetMoney() : 0, Report.Quality, Report.ReputationDelta, Progress ? Progress->GetReputation() : 0.f);
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs PbShowDebriefCommand(
