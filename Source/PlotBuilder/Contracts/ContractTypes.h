@@ -393,9 +393,19 @@ struct FDebriefResult
 	UPROPERTY(BlueprintReadOnly, Category = "Debrief")
 	int32 Payout = 0;
 
-	/** Block 3 (reputation). Always 0 for now. */
+	/**
+	 *  The grade of the report, 0 to 1: Completion x (1 - Penalty), before the upkeep of the tools (GDD §11.3). It is what
+	 *  moves the reputation. Worked out by the evaluator, so it is there for a mission with no contract too.
+	 */
 	UPROPERTY(BlueprintReadOnly, Category = "Debrief")
-	int32 ReputationDelta = 0;
+	float Quality = 0.f;
+
+	/**
+	 *  What this report really did to the reputation, after the tier floor: set when the mission is settled (UMissionResultSubsystem),
+	 *  0 for the evaluator alone and for a mission with no contract (no client, nothing is judged). Rounded only when shown.
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Debrief")
+	float ReputationDelta = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Debrief")
 	TArray<FDebriefLine> Lines;

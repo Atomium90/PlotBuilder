@@ -510,6 +510,48 @@ bool FPBEvaluatorUpkeepFloorTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// The grade of a report is Completion x (1 - Penalty), taken before the upkeep (GDD §11.3). A clean job: 1 x 1 = 1.0. Completion 0.8 with a
+// 0.375 penalty (see Collateral): 0.8 x 0.625 = 0.5. A wrecked protected zone, completion 1, penalty held at 0.8 (see PenaltyCap): 1 x 0.2 = 0.2.
+// Nothing destroyed: 0 x 1 = 0. A jackhammer that drilled 38 s takes 126 off the pay and not a point off the grade, because the upkeep is an economic
+// choice and not a grade.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBEvaluatorQualityTest, "PlotBuilder.Contracts.Evaluator.Quality", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBEvaluatorQualityTest::RunTest(const FString& Parameters)
+{
+	const FDebriefResult Clean = UContractEvaluator::Evaluate(PBContractTests::MakeContract(1000), PBContractTests::MakeCleanSnapshot(), FScoringParams());
+	TestNearlyEqual(TEXT("a clean job"), Clean.Quality, 1.f, 0.001f);
+	TestNearlyEqual(TEXT("the evaluator alone changes no reputation"), Clean.ReputationDelta, 0.f, 0.001f);
+
+	FMissionSnapshot Collateral = PBContractTests::MakeCleanSnapshot();
+	Collateral.TargetDestroyedWeight = 800;
+	Collateral.MustStayDestroyedWeight = 100;
+
+	const FDebriefResult Partly = UContractEvaluator::Evaluate(PBContractTests::MakeContract(2000), Collateral, FScoringParams());
+	TestNearlyEqual(TEXT("completion 0.8, penalty 0.375"), Partly.Quality, 0.5f, 0.001f);
+
+	FMissionSnapshot Zone = PBContractTests::MakeCleanSnapshot();
+	FZoneResult Wrecked;
+	Wrecked.ToolDamageRatio = 1.f;
+	Zone.Zones = {Wrecked};
+
+	const FDebriefResult Capped = UContractEvaluator::Evaluate(PBContractTests::MakeContract(1000), Zone, FScoringParams());
+	TestNearlyEqual(TEXT("penalty held at the cap"), Capped.Quality, 0.2f, 0.001f);
+
+	FMissionSnapshot Nothing = PBContractTests::MakeCleanSnapshot();
+	Nothing.TargetDestroyedWeight = 0;
+
+	const FDebriefResult Idle = UContractEvaluator::Evaluate(PBContractTests::MakeContract(1000), Nothing, FScoringParams());
+	TestNearlyEqual(TEXT("nothing destroyed"), Idle.Quality, 0.f, 0.001f);
+
+	FMissionSnapshot Upkeep = PBContractTests::MakeCleanSnapshot();
+	Upkeep.ToolUsage.Add(PBContractTests::MakeUsage(TEXT("Jackhammer"), 38.f, 50, 2.f));
+
+	const FDebriefResult Costly = UContractEvaluator::Evaluate(PBContractTests::MakeContract(1000), Upkeep, FScoringParams());
+	TestEqual(TEXT("the upkeep takes money"), Costly.Upkeep, 126);
+	TestNearlyEqual(TEXT("and no grade"), Costly.Quality, 1.f, 0.001f);
+
+	return true;
+}
+
 // 100 m2: a total demolition shows 6 minutes and pays 1200 (0.06 min and 12 money per m2), a partial one 3.6 and 720 (x0.6), a renovation 3 and 600 (x0.5).
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBEvaluatorEstimatesTest, "PlotBuilder.Contracts.Evaluator.Estimates", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FPBEvaluatorEstimatesTest::RunTest(const FString& Parameters)

@@ -143,6 +143,9 @@ FDebriefResult UContractEvaluator::Evaluate(const FContractDefinition& Contract,
 	Result.bPenaltyCapped = Uncapped > Cap;
 	Result.Penalty = FMath::Min(Uncapped, Cap);
 
+	// The grade of the job: the share of the base payout really earned, before the upkeep (buying a costly tool is an economic choice, not a grade).
+	Result.Quality = FMath::Clamp(Result.Completion * (1.f - Result.Penalty), 0.f, 1.f);
+
 	// Money is rounded one term at a time, so the lines add up to the payout to the unit.
 	Result.Earned = FMath::RoundToInt(static_cast<float>(Contract.BasePayout) * Result.Completion);
 
@@ -246,6 +249,14 @@ FString FDebriefResult::ToString() const
 	for (const FDebriefLine& Line : Lines)
 	{
 		Text += FString::Printf(TEXT("\n  %-16s %6.1f%% %+7d   %s"), *Line.Label, Line.Value * 100.f, Line.Money, *Line.Detail);
+	}
+
+	// Not a line of the money: the grade and what it did to the reputation, said once the mission is settled.
+	Text += FString::Printf(TEXT("\n  Quality %.2f"), Quality);
+
+	if (!FMath::IsNearlyZero(ReputationDelta))
+	{
+		Text += FString::Printf(TEXT(" | reputation %+.1f"), ReputationDelta);
 	}
 
 	return Text;

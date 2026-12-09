@@ -22,7 +22,8 @@
  *  Furniture     = min(FurnitureCapPerItem x pieces asked, kFurniture x FurnitureLoss): the furniture has a cap of its own, per mission
  *  Kept          = min(CollateralCap, kCollateral x Collateral) for a total demolition (a room kept), kCollateral x Collateral for a partial one or a renovation
  *  Penalty       = min(PenaltyCap, Kept + kZone x ZoneDamage + Furniture + Safety + Forbidden)
- *  Upkeep        = for each tool that worked and has a fee: PerJob + PerSecond x seconds of active use, summed; taken from what is left after the penalty
+ *  Quality       = Completion x (1 - Penalty): the grade of the report, 0 to 1, before the upkeep (it moves the reputation, GDD §11.3)
+ *  Upkeep       = for each tool that worked and has a fee: PerJob + PerSecond x seconds of active use, summed; taken from what is left after the penalty
  *  Payout        = BasePayout x Completion x (1 - Penalty) - Upkeep, in whole money, never below 0
  *
  *  Money is rounded term by term (Earned, then each penalty term, then the cap, then the upkeep), so the lines of the report always add
