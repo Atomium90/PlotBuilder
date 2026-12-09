@@ -16,6 +16,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "PlotBuilder.h"
 #include "Progress/ProgressSubsystem.h"
+#include "Progress/ReputationRules.h"
 #include "Props/PhysicsProp.h"
 #include "UI/PlayerMessages.h"
 
@@ -333,20 +334,41 @@ bool UMissionResultSubsystem::Settle(FDebriefResult& OutResult)
 	OutResult = Evaluate(Director->GetMissionContract(), Text);
 	bSettled = true;
 
+	UContractSubsystem* Contracts = UContractSubsystem::Get(this);
+	UProgressSubsystem* Progress = UProgressSubsystem::Get(this);
+
+	// Reputation (GDD §11.3) is judged like the pay: only for a contract the player took, and once, because the contract is closed just below.
+	// A contract paid 0 (the upkeep ate everything) is still judged, which is why this does not wait for Due. The change is worked out first,
+	// so the report kept for the debrief already carries it, and written to the save after the contract is closed.
+	const bool bJudged = Contracts && Progress && Contracts->HasActiveContract();
+	const float ReputationBefore = bJudged ? Progress->GetReputation() : 0.f;
+	const UReputationRules* Rules = bJudged ? Contracts->GetReputationRules() : nullptr;
+	const float ReputationAfter = Rules ? Rules->Apply(ReputationBefore, OutResult.Quality) : 0.f;
+
+	if (bJudged)
+	{
+		OutResult.ReputationDelta = ReputationAfter - ReputationBefore;
+	}
+
 	int32 Due = 0;
 
-	if (UContractSubsystem* Contracts = UContractSubsystem::Get(this))
+	if (Contracts)
 	{
 		// The debrief lists the fate of each piece next to the report: the notebook as it stands at this very moment goes with it.
 		Due = Contracts->CompleteActiveContract(OutResult, GetLiveNotebook(true));
 	}
 
-	if (Due > 0)
+	if (Due > 0 && Progress)
 	{
-		if (UProgressSubsystem* Progress = UProgressSubsystem::Get(this))
-		{
-			Progress->AddMoney(Due);
-		}
+		Progress->AddMoney(Due);
+	}
+
+	if (bJudged)
+	{
+		Progress->SetReputation(ReputationAfter);
+
+		UE_LOG(LogPlotBuilder, Log, TEXT("UMissionResultSubsystem::Settle: quality %.2f, reputation %.1f -> %.1f (%+.1f), tier %d."),
+			OutResult.Quality, ReputationBefore, ReputationAfter, OutResult.ReputationDelta, Rules->TierOf(ReputationAfter));
 	}
 
 	UE_LOG(LogPlotBuilder, Log, TEXT("UMissionResultSubsystem::Settle: payout %d, %d paid.\n%s"), OutResult.Payout, Due, *Text);

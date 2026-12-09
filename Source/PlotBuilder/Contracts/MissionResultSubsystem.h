@@ -93,7 +93,8 @@ public:
 	 *  UContractSubsystem (which keeps the report for the hub's debrief and says how much is due), and adds that money to the
 	 *  player's. Done once per mission: a second call changes nothing and returns false, so pressing E twice pays once. OutResult
 	 *  gets the report when it returns true. Nothing is paid for a mission started without a contract (see CompleteActiveContract).
-	 *  The caller travels afterwards.
+	 *  The reputation follows the same rule: the report's Quality moves it (UReputationRules::Apply) only for a contract the player
+	 *  took, even one that pays 0, and the change is in OutResult.ReputationDelta. The caller travels afterwards.
 	 */
 	bool Settle(FDebriefResult& OutResult);
 
