@@ -31,6 +31,9 @@ public:
 	/** On-screen message key of ShowOnScreen (7600 and up are reserved for the progress and hub readouts). */
 	static constexpr int32 MessageKey = 7600;
 
+	/** On-screen message key of the pb.Reputation readout, in the same 7600 block. */
+	static constexpr int32 ReputationMessageKey = 7601;
+
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
 	/** The subsystem of the game instance that owns WorldContext, or nullptr (no world, or a world without a game instance). */
@@ -60,6 +63,12 @@ public:
 	bool IsParcelOwned() const;
 
 	void SetParcelOwned(bool bOwned);
+
+	/** The reputation (GDD §11.3). The tier is not stored: UReputationRules::TierOf reads it from this number. */
+	float GetReputation() const;
+
+	/** Sets the reputation (never below 0) and saves. Does nothing when the value does not change. Whoever applies a mission's grade works the new value out with UReputationRules::Apply. */
+	void SetReputation(float NewValue);
 
 	/** The home as it was left (FHomeSnapshot::bValid is false until a first one is stored). */
 	const FHomeSnapshot& GetHome() const;

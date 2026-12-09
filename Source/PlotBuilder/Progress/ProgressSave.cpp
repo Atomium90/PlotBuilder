@@ -8,6 +8,8 @@ void UProgressSave::ResetToDefaults()
 
 	bParcelOwned = false;
 
+	Reputation = 0.f;
+
 	Home = FHomeSnapshot();
 }
 

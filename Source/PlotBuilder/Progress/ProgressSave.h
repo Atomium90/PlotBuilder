@@ -97,7 +97,7 @@ struct FHomeSnapshot
 
 /**
  *  What the player keeps from one session to the next (GDD §18): the money, the tools bought, whether the parcel
- *  is owned, and the snapshot of the home. UProgressSubsystem holds the one live copy and writes it to the
+ *  is owned, the reputation, and the snapshot of the home. UProgressSubsystem holds the one live copy and writes it to the
  *  "Progress" slot.
  */
 UCLASS()
@@ -127,13 +127,21 @@ public:
 	UPROPERTY(SaveGame)
 	bool bParcelOwned = false;
 
+	/**
+	 *  Reputation (GDD §11.3): one number, kept as a float because a mission can change it by 2.5 (it is rounded only when
+	 *  shown). The board's tier is read from it (UReputationRules::TierOf), so no tier is stored. A save written before it
+	 *  existed has no such field and reads 0.
+	 */
+	UPROPERTY(SaveGame)
+	float Reputation = 0.f;
+
 	/** The player's home, written when they leave Lvl_Home and restored when they come back (AHomeDirector). */
 	UPROPERTY(SaveGame)
 	FHomeSnapshot Home;
 
-	/** A new game: DefaultMoney, the hands and the sledgehammer, no charges, no parcel, no home. */
+	/** A new game: DefaultMoney, the hands and the sledgehammer, no charges, no parcel, no reputation, no home. */
 	void ResetToDefaults();
 
-	/** Only the tools: the hands and the sledgehammer, no charges. Money, parcel and home stay. */
+	/** Only the tools: the hands and the sledgehammer, no charges. Money, parcel, reputation and home stay. */
 	void ResetTools();
 };
