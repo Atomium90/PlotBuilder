@@ -5,6 +5,8 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "PlotBuilder.h"
+#include "Progress/ProgressSubsystem.h"
+#include "Progress/ReputationRules.h"
 
 void UContractSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -38,17 +40,46 @@ const FClientRow* UContractSubsystem::FindClient(FName ClientId) const
 	return Pool ? Pool->FindClient(ClientId) : nullptr;
 }
 
-void UContractSubsystem::SetPlayerTier(int32 NewTier)
+const UReputationRules* UContractSubsystem::GetReputationRules() const
 {
-	NewTier = FMath::Max(0, NewTier);
-
-	if (NewTier == PlayerTier)
+	if (Pool && Pool->ReputationRules)
 	{
-		return;
+		return Pool->ReputationRules;
 	}
 
-	PlayerTier = NewTier;
-	bOffersStale = true;
+	// A pool with no rules asset is a mistake in the data worth saying once. No pool at all (a test, a level not loaded yet) is quiet.
+	if (Pool && !bWarnedDefaultRules)
+	{
+		bWarnedDefaultRules = true;
+		UE_LOG(LogPlotBuilder, Warning, TEXT("UContractSubsystem: the pool '%s' has no ReputationRules, the default values are used. Assign DA_ReputationRules to it."), *Pool->GetName());
+	}
+
+	return GetDefault<UReputationRules>();
+}
+
+float UContractSubsystem::GetReputation() const
+{
+	const UGameInstance* GameInstance = GetGameInstance();
+	const UProgressSubsystem* Progress = GameInstance ? GameInstance->GetSubsystem<UProgressSubsystem>() : nullptr;
+
+	return Progress ? Progress->GetReputation() : 0.f;
+}
+
+int32 UContractSubsystem::GetPlayerTier() const
+{
+	return HasTierOverride() ? TierOverride : GetReputationRules()->TierOf(GetReputation());
+}
+
+void UContractSubsystem::SetPlayerTier(int32 NewTier)
+{
+	const int32 TierBefore = GetPlayerTier();
+
+	TierOverride = NewTier < 0 ? INDEX_NONE : NewTier;
+
+	if (GetPlayerTier() != TierBefore)
+	{
+		bOffersStale = true;
+	}
 }
 
 void UContractSubsystem::RefreshOffers(int32 Seed)
@@ -64,12 +95,13 @@ void UContractSubsystem::RefreshOffers(int32 Seed)
 		OfferStream.Initialize(Seed);
 	}
 
-	Offers = Pool->DrawOffers(OfferCount, OfferStream, PlayerTier);
+	DrawnTier = GetPlayerTier();
+	Offers = Pool->DrawOffers(OfferCount, OfferStream, DrawnTier);
 	bOffersStale = false;
 
 	if (Offers.IsEmpty())
 	{
-		UE_LOG(LogPlotBuilder, Warning, TEXT("UContractSubsystem: the pool '%s' has no template with a weight at tier %d or under, the board stays empty."), *Pool->GetName(), PlayerTier);
+		UE_LOG(LogPlotBuilder, Warning, TEXT("UContractSubsystem: the pool '%s' has no template with a weight at tier %d or under, the board stays empty."), *Pool->GetName(), DrawnTier);
 	}
 
 	OnOffersChanged.Broadcast();
@@ -77,7 +109,7 @@ void UContractSubsystem::RefreshOffers(int32 Seed)
 
 void UContractSubsystem::EnsureFreshOffers()
 {
-	if (Pool && (bOffersStale || Offers.IsEmpty()))
+	if (Pool && (bOffersStale || Offers.IsEmpty() || GetPlayerTier() != DrawnTier))
 	{
 		RefreshOffers();
 	}
@@ -167,12 +199,14 @@ FString UContractSubsystem::Describe(const FContractDefinition& Contract)
 
 FString UContractSubsystem::DescribeBoard() const
 {
+	const FString TierText = FString::Printf(TEXT("tier %d%s"), GetPlayerTier(), HasTierOverride() ? TEXT(", forced") : TEXT(""));
+
 	if (Offers.IsEmpty())
 	{
-		return FString::Printf(TEXT("Contract board (tier %d): no offers."), PlayerTier);
+		return FString::Printf(TEXT("Contract board (%s): no offers."), *TierText);
 	}
 
-	FString Text = FString::Printf(TEXT("Contract board (tier %d):"), PlayerTier);
+	FString Text = FString::Printf(TEXT("Contract board (%s):"), *TierText);
 
 	for (int32 Index = 0; Index < Offers.Num(); ++Index)
 	{

@@ -8,6 +8,7 @@
 
 class UDataTable;
 class UHouseArchetype;
+class UReputationRules;
 struct FClientRow;
 
 /**
@@ -119,6 +120,14 @@ public:
 	/** The people behind those ids (DT_Clients, rows of FClientRow, the row name is the client id). Optional: an id with no row is shown as its own name. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pool", meta = (RequiredAssetDataTags = "RowStructure=/Script/PlotBuilder.ClientRow"))
 	TObjectPtr<UDataTable> ClientTable;
+
+	/**
+	 *  How reputation moves and where its tiers lie (DA_ReputationRules). It lives on the pool because the hub and the mission
+	 *  directors both hand the pool to the contract subsystem, so no level needs a wiring of its own. Empty falls back to the
+	 *  default values written in UReputationRules, with a warning in the log.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reputation")
+	TObjectPtr<UReputationRules> ReputationRules;
 
 	/** The row of that client id, or nullptr (no table, or no such row). */
 	const FClientRow* FindClient(FName ClientId) const;

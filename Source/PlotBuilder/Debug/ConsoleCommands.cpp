@@ -462,7 +462,7 @@ static FAutoConsoleCommandWithWorldAndArgs PbRefreshOffersCommand(
 
 static FAutoConsoleCommandWithWorldAndArgs PbSetTierCommand(
 	TEXT("pb.SetTier"),
-	TEXT("pb.SetTier [n] - sets the player's tier (0 or more) the contract board is drawn for: a kind of contract whose Tier is above it is not offered. Draws a new board right away and prints it. Without an argument, prints the current tier. Not saved: it goes back to 0 when the game restarts."),
+	TEXT("pb.SetTier [n] - forces the tier (0 or more) the contract board is drawn for, whatever the reputation says: a kind of contract whose Tier is above it is not offered. -1 lifts the forcing and the board follows the reputation again (pb.Reputation). Draws a new board right away and prints it. Without an argument, prints the current tier. Not saved: the forcing is gone when the game restarts."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UContractSubsystem* Contracts = World ? UContractSubsystem::Get(World) : nullptr;
@@ -475,7 +475,7 @@ static FAutoConsoleCommandWithWorldAndArgs PbSetTierCommand(
 
 		if (Args.IsEmpty())
 		{
-			UE_LOG(LogPlotBuilder, Log, TEXT("pb.SetTier: the board is drawn for tier %d"), Contracts->GetPlayerTier());
+			UE_LOG(LogPlotBuilder, Log, TEXT("pb.SetTier: the board is drawn for tier %d (%s)"), Contracts->GetPlayerTier(), Contracts->HasTierOverride() ? TEXT("forced") : TEXT("from the reputation"));
 			return;
 		}
 

@@ -7,6 +7,7 @@
 #include "ContractSubsystem.generated.h"
 
 class UContractPool;
+class UReputationRules;
 struct FClientRow;
 
 /**
@@ -47,12 +48,27 @@ public:
 	const FClientRow* FindClient(FName ClientId) const;
 
 	/**
-	 *  The tier the board is drawn for: a kind of contract whose Tier is above it is not offered. 0 by default, which is every
-	 *  kind of the current pool. Nothing earns tiers yet (reputation is Block 3): pb.SetTier is the only way to move it, and it
-	 *  is not saved. A different tier makes the offers stale.
+	 *  How reputation moves and where its tiers lie: the pool's, or the default values of UReputationRules when the pool has none
+	 *  or there is no pool yet. Never null.
 	 */
-	int32 GetPlayerTier() const { return PlayerTier; }
+	const UReputationRules* GetReputationRules() const;
+
+	/** The player's reputation, read from UProgressSubsystem (0 when there is none, as in a test that builds the subsystem by hand). */
+	float GetReputation() const;
+
+	/**
+	 *  The tier the board is drawn for: a kind of contract whose Tier is above it is not offered. It is the tier of the
+	 *  reputation (GDD §6.4, §11.3), unless SetPlayerTier forces another one. A different tier makes the offers stale.
+	 */
+	int32 GetPlayerTier() const;
+
+	/**
+	 *  Forces the tier the board is drawn for (pb.SetTier), whatever the reputation says. Not saved, it is gone when the game
+	 *  restarts. A negative tier lifts the forcing: the board goes back to the tier of the reputation.
+	 */
 	void SetPlayerTier(int32 NewTier);
+
+	bool HasTierOverride() const { return TierOverride >= 0; }
 
 	/**
 	 *  Throws the board away and draws OfferCount new offers. A Seed of 0 or more restarts the random stream from it (the
@@ -61,7 +77,10 @@ public:
 	 */
 	void RefreshOffers(int32 Seed = -1);
 
-	/** Draws new offers only if the board is empty or a mission has ended since the last draw. The hub calls it when it starts. */
+	/**
+	 *  Draws new offers only if the board is empty, a mission has ended since the last draw, or the tier is not the one the
+	 *  board was drawn for (a reputation that crossed a threshold). The hub calls it when it starts.
+	 */
 	void EnsureFreshOffers();
 
 	const TArray<FContractDefinition>& GetOffers() const { return Offers; }
@@ -139,7 +158,14 @@ private:
 	bool bResultUnseen = false;
 	int32 LastPaid = 0;
 
-	int32 PlayerTier = 0;
+	/** The tier forced by pb.SetTier, or INDEX_NONE when the board follows the reputation. */
+	int32 TierOverride = INDEX_NONE;
+
+	/** The tier of the last draw: a board drawn for another tier than the current one is out of date. */
+	int32 DrawnTier = 0;
+
+	/** The "pool has no reputation rules" warning is given once. */
+	mutable bool bWarnedDefaultRules = false;
 
 	/** The board needs a new draw: true at the start, and after a mission ends. */
 	bool bOffersStale = true;

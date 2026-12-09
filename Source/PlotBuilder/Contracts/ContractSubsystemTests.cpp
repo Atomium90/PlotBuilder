@@ -9,6 +9,7 @@
 #include "Contracts/ContractSubsystem.h"
 #include "Engine/DataTable.h"
 #include "Engine/GameInstance.h"
+#include "Progress/ReputationRules.h"
 
 /**
  *  How a finished mission is paid and handed to the hub, on a contract subsystem made by hand (no game instance, no level).
@@ -28,6 +29,9 @@ namespace PBSubsystemTests
 	UContractSubsystem* MakeSubsystemWithBoard()
 	{
 		UContractPool* Pool = NewObject<UContractPool>(GetTransientPackage());
+
+		// A pool with no rules asset logs a warning once: the tests give it one, as the real pool has.
+		Pool->ReputationRules = NewObject<UReputationRules>(GetTransientPackage());
 
 		FContractTemplate& Template = Pool->Templates.AddDefaulted_GetRef();
 		Template.Id = FName(TEXT("Test"));
@@ -174,6 +178,62 @@ bool FPBSubsystemClientLookupTest::RunTest(const FString& Parameters)
 
 	Contracts->SetPool(Pool);
 	TestNotNull(TEXT("subsystem with the pool"), Contracts->FindClient(FName(TEXT("Brandt"))));
+
+	return true;
+}
+
+// The board's tier is the one of the reputation, unless pb.SetTier forces it. A subsystem built by hand has no progress under it, so its reputation
+// is 0 and its tier 0. Forcing 2 wins, and -1 lifts it. The board redraws when the tier is no longer the one it was drawn for, and only then:
+// the first Ensure finds it fresh, forcing 2 makes the next one draw, forcing 2 again changes nothing, lifting the forcing draws once more.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBSubsystemTierTest, "PlotBuilder.Contracts.Subsystem.TierFollowsReputation", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBSubsystemTierTest::RunTest(const FString& Parameters)
+{
+	UContractSubsystem* Contracts = PBSubsystemTests::MakeSubsystemWithBoard();
+
+	int32 Draws = 0;
+	Contracts->OnOffersChanged.AddLambda([&Draws]() { ++Draws; });
+
+	TestNearlyEqual(TEXT("no progress, no reputation"), Contracts->GetReputation(), 0.f, 0.001f);
+	TestEqual(TEXT("so tier 0"), Contracts->GetPlayerTier(), 0);
+	TestFalse(TEXT("nothing is forced"), Contracts->HasTierOverride());
+
+	Contracts->EnsureFreshOffers();
+	TestEqual(TEXT("the board drawn by the helper is fresh"), Draws, 0);
+
+	Contracts->SetPlayerTier(2);
+	TestEqual(TEXT("forced to 2"), Contracts->GetPlayerTier(), 2);
+	TestTrue(TEXT("and said so"), Contracts->HasTierOverride());
+
+	Contracts->EnsureFreshOffers();
+	TestEqual(TEXT("a new tier, a new draw"), Draws, 1);
+
+	Contracts->SetPlayerTier(2);
+	Contracts->EnsureFreshOffers();
+	TestEqual(TEXT("the same tier again, no draw"), Draws, 1);
+
+	Contracts->SetPlayerTier(-1);
+	TestEqual(TEXT("lifted, back to the reputation"), Contracts->GetPlayerTier(), 0);
+	TestFalse(TEXT("no longer forced"), Contracts->HasTierOverride());
+
+	Contracts->EnsureFreshOffers();
+	TestEqual(TEXT("back to tier 0, a draw"), Draws, 2);
+
+	return true;
+}
+
+// The rules come from the pool, or fall back to the defaults written in the class when there is no pool or the pool has none: never null.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBSubsystemRulesTest, "PlotBuilder.Contracts.Subsystem.ReputationRulesFallback", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBSubsystemRulesTest::RunTest(const FString& Parameters)
+{
+	UContractSubsystem* Contracts = PBSubsystemTests::MakeBareSubsystem();
+	TestTrue(TEXT("no pool: the defaults"), Contracts->GetReputationRules() == GetDefault<UReputationRules>());
+
+	UContractPool* Pool = NewObject<UContractPool>(GetTransientPackage());
+	UReputationRules* Own = NewObject<UReputationRules>(GetTransientPackage());
+	Pool->ReputationRules = Own;
+	Contracts->SetPool(Pool);
+
+	TestTrue(TEXT("the pool's own rules"), Contracts->GetReputationRules() == Own);
 
 	return true;
 }
