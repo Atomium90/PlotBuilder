@@ -25,6 +25,7 @@
 #include "ProfilingDebugging/MiscTrace.h"
 #include "Progress/ProgressSubsystem.h"
 #include "Progress/ReputationRules.h"
+#include "Progress/ReputationView.h"
 #include "Props/PhysicsProp.h"
 #include "UI/GameHUDWidget.h"
 #include "Player/PlayerCharacter.h"
@@ -487,7 +488,7 @@ static FAutoConsoleCommandWithWorldAndArgs PbSetTierCommand(
 
 static FAutoConsoleCommandWithWorldAndArgs PbReputationCommand(
 	TEXT("pb.Reputation"),
-	TEXT("pb.Reputation [n] - prints the reputation, its tier and how far the next tier is. With n (0 or more) it sets the real number, saved, and the board is drawn again if its tier changed. It can fall under a tier threshold: the floor only holds for the changes a mission makes. pb.SetTier forces the board's tier without touching the reputation."),
+	TEXT("pb.Reputation [n] - prints the reputation and the chip the debrief and the PC show (tier, points to the next one). With n (0 or more) it sets the real number, saved, and the board is drawn again if its tier changed. It can fall under a tier threshold: the floor only holds for the changes a mission makes. pb.SetTier forces the board's tier without touching the reputation."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		UProgressSubsystem* Progress = World ? UProgressSubsystem::Get(World) : nullptr;
@@ -505,16 +506,12 @@ static FAutoConsoleCommandWithWorldAndArgs PbReputationCommand(
 			Contracts->EnsureFreshOffers();
 		}
 
-		const UReputationRules* Rules = Contracts->GetReputationRules();
-		const float Reputation = Progress->GetReputation();
+		// The same view the debrief line and the chip of the PC show: what is printed here is what the player will read.
+		const FReputationView View = ReputationView::Build(*Contracts->GetReputationRules(), Progress->GetReputation());
+		const FString ExactText = View.bHasNextTier ? FString::Printf(TEXT(" (%.1f to go)"), View.NextThreshold - View.Reputation) : FString();
+		const FString ForcedText = Contracts->HasTierOverride() ? FString::Printf(TEXT(" | board forced to tier %d"), Contracts->GetPlayerTier()) : FString();
 
-		float Next = 0.f;
-		const FString NextText = Rules->GetNextThreshold(Reputation, Next)
-			? FString::Printf(TEXT("next tier at %.1f, %.1f to go"), Next, Next - Reputation)
-			: FString(TEXT("last tier reached"));
-		const FString ForcedText = Contracts->HasTierOverride() ? FString::Printf(TEXT(", board forced to %d"), Contracts->GetPlayerTier()) : FString();
-
-		const FString Text = FString::Printf(TEXT("Reputation %.1f | tier %d%s | %s"), Reputation, Rules->TierOf(Reputation), *ForcedText, *NextText);
+		const FString Text = FString::Printf(TEXT("Reputation %.1f | %s%s%s"), View.Reputation, *View.ChipText, *ExactText, *ForcedText);
 
 		UE_LOG(LogPlotBuilder, Log, TEXT("%s"), *Text);
 		PBDebug::Message(UProgressSubsystem::ReputationMessageKey, 15.f, FColor::Cyan, Text);
