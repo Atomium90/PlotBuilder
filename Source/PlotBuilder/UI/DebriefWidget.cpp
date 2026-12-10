@@ -1,5 +1,6 @@
 #include "DebriefWidget.h"
 #include "DebriefStepWidget.h"
+#include "PlayerMessages.h"
 #include "Controls/ControlIds.h"
 #include "Components/Border.h"
 #include "Components/PanelWidget.h"
@@ -45,9 +46,29 @@ FReply UDebriefWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEv
 	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 }
 
+void UDebriefWidget::OnScreenClosed()
+{
+	Super::OnScreenClosed();
+
+	if (!bAnnounceToolsOnClose)
+	{
+		return;
+	}
+
+	bAnnounceToolsOnClose = false;
+
+	// Said once the report is out of the way, so it is read in the warehouse and not behind the screen.
+	if (UPlayerMessages* Messages = UPlayerMessages::Get(this))
+	{
+		Messages->Notify(NSLOCTEXT("Debrief", "ToolsOnSale", "Tools are now for sale at the office PC."), EMessageTone::Info, 8.f);
+	}
+}
+
 void UDebriefWidget::ShowReport(const FDebriefResult& Result, const FNotebookData& Notebook, const FClientRow* Client, const FReputationView& Reputation, const int32 Paid, const int32 BalanceAfter, const bool bInfiniteMoney)
 {
 	const FContractDefinition& Contract = Notebook.Contract;
+
+	bAnnounceToolsOnClose = Contract.bInitiation;
 
 	// Who asked, and what the job was.
 	const FText Name = Client && !Client->DisplayName.IsEmpty() ? Client->DisplayName : FText::FromName(Contract.ClientId);

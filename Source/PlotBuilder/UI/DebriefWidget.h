@@ -42,6 +42,9 @@ public:
 	 */
 	void ShowReport(const FDebriefResult& Result, const FNotebookData& Notebook, const FClientRow* Client, const FReputationView& Reputation, int32 Paid, int32 BalanceAfter, bool bInfiniteMoney);
 
+	/** After the report of the initiation contract, tells the player that the PC now sells tools. */
+	virtual void OnScreenClosed() override;
+
 protected:
 
 	virtual FReply NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEvent& InKeyEvent) override;
@@ -113,4 +116,9 @@ protected:
 	/** How far through the current tier. */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UProgressBar> ReputationBar;
+
+private:
+
+	/** The report on screen is the initiation's, and the player has not been told about the tools yet. */
+	bool bAnnounceToolsOnClose = false;
 };
