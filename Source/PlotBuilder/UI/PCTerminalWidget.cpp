@@ -8,6 +8,8 @@
 #include "Contracts/ContractSubsystem.h"
 #include "GameFramework/Pawn.h"
 #include "Interaction/HotbarComponent.h"
+#include "Progress/ReputationRules.h"
+#include "Progress/ReputationView.h"
 
 void UPCTerminalWidget::NativeOnInitialized()
 {
@@ -37,6 +39,12 @@ void UPCTerminalWidget::OnScreenOpened()
 	// window opens, which is the only moment it can have changed.
 	const UContractSubsystem* Contracts = UContractSubsystem::Get(this);
 	ToolsTab->SetVisibility(!Contracts || Contracts->CanBuyTools() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+
+	// The same chip as the debrief, with no mission to talk about.
+	if (ReputationText && Contracts)
+	{
+		ReputationText->SetText(FText::FromString(ReputationView::Build(*Contracts->GetReputationRules(), Contracts->GetReputation()).ChipText));
+	}
 
 	// Always the Contracts tab, with the board as it is now.
 	SelectTab(0);

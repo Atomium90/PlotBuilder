@@ -73,6 +73,10 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> BalanceText;
 
+	/** Where the player stands ("Tier 0 · 47 to tier 1"), next to the balance. Optional. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ReputationText;
+
 private:
 
 	void SelectTab(int32 Index);
