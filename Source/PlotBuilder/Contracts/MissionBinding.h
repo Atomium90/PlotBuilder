@@ -141,6 +141,12 @@ namespace MissionBinding
 	 */
 	bool IsPartOfRoom(const FBindingItem& Item, const FGridRoom& Room);
 
+	/** A partition: an interior wall that carries nothing (plaster, "partitions carry nothing"). A load-bearing interior wall is not one. Class and flag only, no actor. */
+	bool IsPartition(const FBindingItem& Item);
+
+	/** A load-bearing wall: an exterior wall, or an interior wall that carries. A corner post or a slab is load-bearing but not a wall. Class and flag only, no actor. */
+	bool IsBearingWall(const FBindingItem& Item);
+
 	/** A short readable name for an item of the house: its class name without the Blueprint prefixes ("BP_Prop_Sofa_C" gives "Sofa"). */
 	FString ItemName(const AActor* Actor);
 

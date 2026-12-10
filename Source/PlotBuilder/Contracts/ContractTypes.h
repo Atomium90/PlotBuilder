@@ -321,6 +321,28 @@ struct FMissionSnapshot
 	/** The tools that worked, one entry each. A tool that costs nothing may be listed or left out: it changes nothing. */
 	UPROPERTY(BlueprintReadWrite, Category = "Mission Result")
 	TArray<FToolUsage> ToolUsage;
+
+	/**
+	 *  Facts the steps of the initiation contract read (GDD §6.6), taken from the level whatever the contract. None of them touches the report.
+	 *  Each only goes from false to true during a mission, so the notebook can be rebuilt at any time and a step never un-ticks. The furniture
+	 *  step has no fact here: it reads Salvage.
+	 */
+
+	/** A partition (a non load-bearing interior wall) was hit or is gone. */
+	UPROPERTY(BlueprintReadWrite, Category = "Mission Result")
+	bool bPartitionHit = false;
+
+	/** A load-bearing wall (exterior, or interior and load-bearing) is destroyed or has fallen. */
+	UPROPERTY(BlueprintReadWrite, Category = "Mission Result")
+	bool bBearingWallDown = false;
+
+	/** The focus card was shown at least once during the mission (the player looked at something and read it). */
+	UPROPERTY(BlueprintReadWrite, Category = "Mission Result")
+	bool bFocusCardSeen = false;
+
+	/** The truck has left: the mission is settled. */
+	UPROPERTY(BlueprintReadWrite, Category = "Mission Result")
+	bool bLeftByTruck = false;
 };
 
 /** One line of the report: a term of the formula, what it measured, and what it did to the money. */

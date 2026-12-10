@@ -112,6 +112,16 @@ bool MissionBinding::IsPartOfRoom(const FBindingItem& Item, const FGridRoom& Roo
 	return false;
 }
 
+bool MissionBinding::IsPartition(const FBindingItem& Item)
+{
+	return !Item.bIsProp && Item.PieceClass == EPieceClass::InteriorWall && !Item.bLoadBearing;
+}
+
+bool MissionBinding::IsBearingWall(const FBindingItem& Item)
+{
+	return !Item.bIsProp && Item.bLoadBearing && (Item.PieceClass == EPieceClass::ExteriorWall || Item.PieceClass == EPieceClass::InteriorWall);
+}
+
 FString MissionBinding::ItemName(const AActor* Actor)
 {
 	if (!Actor)

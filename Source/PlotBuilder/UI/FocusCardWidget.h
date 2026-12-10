@@ -142,6 +142,9 @@ private:
 
 	bool bSuppressed = false;
 
+	/** The mission result subsystem was told about the card showing now (once per appearance, so the tick does not ask it again and again). */
+	bool bReportedSeen = false;
+
 	/** What was drawn last: the card is only redrawn when a line changes. */
 	FString LastKey;
 

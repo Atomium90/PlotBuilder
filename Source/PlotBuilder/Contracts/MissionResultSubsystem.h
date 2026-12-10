@@ -16,7 +16,8 @@ class UDemolitionRules;
  *  At the end of the mission it reads the rest from the level and turns everything into the plain numbers the evaluator
  *  wants (FMissionSnapshot): what is destroyed comes from the target and must-stay sets (an item whose actor is gone, or
  *  a piece that is already falling, is destroyed), what is delivered from the client drop zone, what the zones took from
- *  the zones. Nothing is recorded as it happens except the safety events, so there is nothing to keep in step.
+ *  the zones. Nothing is recorded as it happens except the safety events (and the first read of the focus card, which no state of
+ *  the level shows), so there is nothing to keep in step.
  */
 UCLASS()
 class UMissionResultSubsystem : public UWorldSubsystem
@@ -75,6 +76,14 @@ public:
 	int32 GetCrushEvents() const { return CrushEvents; }
 	int32 GetExplosionEvents() const { return ExplosionEvents; }
 
+	/**
+	 *  The player read the focus card (UFocusCardWidget calls it when its card shows). The card is a widget, so no state of the level says it
+	 *  happened: it is the one fact of the initiation that has to be recorded. Latched, a later call changes nothing; ResetCounters clears it.
+	 */
+	void RecordFocusCardSeen();
+
+	bool WasFocusCardSeen() const { return bFocusCardSeen; }
+
 	/** Reads the level as it stands into the plain numbers of the report. Empty (all zero) outside a mission. */
 	FMissionSnapshot BuildSnapshot() const;
 
@@ -126,6 +135,9 @@ private:
 
 	int32 CrushEvents = 0;
 	int32 ExplosionEvents = 0;
+
+	/** See RecordFocusCardSeen. */
+	bool bFocusCardSeen = false;
 
 	/** See SetForbiddenTool and RecordToolUse. */
 	FName ForbiddenTool;

@@ -50,6 +50,20 @@ namespace
 		return Durability && Durability->GetState() == EDurabilityState::Destroyed;
 	}
 
+	/** Whether an item has taken any damage: it is gone, or its hit points are under their maximum. A component with no hit points at all (not set up yet) is not a hit. */
+	bool MissionResultIsHit(const FBindingItem& Item)
+	{
+		if (MissionResultIsGone(Item))
+		{
+			return true;
+		}
+
+		const UDurabilityComponent* Durability = Item.Actor->FindComponentByClass<UDurabilityComponent>();
+		const float Ratio = Durability ? Durability->GetHPRatio() : 1.f;
+
+		return Ratio > 0.f && Ratio < 0.999f;
+	}
+
 	int64 MissionResultDestroyedWeight(const TArray<FBindingItem>& Items)
 	{
 		int64 Total = 0;
@@ -73,10 +87,23 @@ void UMissionResultSubsystem::ResetCounters()
 {
 	CrushEvents = 0;
 	ExplosionEvents = 0;
+	bFocusCardSeen = false;
 	bForbiddenToolUsed = false;
 	ToolUsage.Reset();
 	NotebookStamp = -1.0;
 	bSettled = false;
+}
+
+void UMissionResultSubsystem::RecordFocusCardSeen()
+{
+	if (bFocusCardSeen)
+	{
+		return;
+	}
+
+	bFocusCardSeen = true;
+
+	UE_LOG(LogPlotBuilder, Log, TEXT("UMissionResultSubsystem: the focus card was read for the first time this mission."));
 }
 
 void UMissionResultSubsystem::SetForbiddenTool(FName ToolId)
@@ -254,6 +281,30 @@ FMissionSnapshot UMissionResultSubsystem::BuildSnapshot() const
 	Snapshot.bForbiddenToolUsed = bForbiddenToolUsed;
 	Snapshot.ToolUsage = ToolUsage;
 
+	// The facts the steps of the initiation read. They come from the level as it stands (a partition hit stays hit, a wall down stays down), so
+	// nothing has to be recorded as it happens. Only the walls are looked at: a partition or a bearing wall is a target or a must-stay piece.
+	const auto ReadWalls = [&Snapshot](const TArray<FBindingItem>& Items)
+	{
+		for (const FBindingItem& Item : Items)
+		{
+			if (!Snapshot.bPartitionHit && MissionBinding::IsPartition(Item) && MissionResultIsHit(Item))
+			{
+				Snapshot.bPartitionHit = true;
+			}
+
+			if (!Snapshot.bBearingWallDown && MissionBinding::IsBearingWall(Item) && MissionResultIsGone(Item))
+			{
+				Snapshot.bBearingWallDown = true;
+			}
+		}
+	};
+
+	ReadWalls(Sets.Targets);
+	ReadWalls(Sets.MustStay);
+
+	Snapshot.bFocusCardSeen = bFocusCardSeen;
+	Snapshot.bLeftByTruck = bSettled;
+
 	return Snapshot;
 }
 
@@ -285,6 +336,11 @@ FString UMissionResultSubsystem::DescribeSnapshot(const FMissionSnapshot& Snapsh
 	{
 		Text += FString::Printf(TEXT("\n  Zone %s: tools took %.0f%%, weight fallen in %lld"), *Zone.Name, Zone.ToolDamageRatio * 100.f, Zone.FallenWeight);
 	}
+
+	// The facts the initiation steps read, whatever the contract: they are what pb.ShowNotebook ticks.
+	Text += FString::Printf(TEXT("\n  Steps: partition hit %s | focus card read %s | bearing wall down %s | left by truck %s"),
+		Snapshot.bPartitionHit ? TEXT("yes") : TEXT("no"), Snapshot.bFocusCardSeen ? TEXT("yes") : TEXT("no"),
+		Snapshot.bBearingWallDown ? TEXT("yes") : TEXT("no"), Snapshot.bLeftByTruck ? TEXT("yes") : TEXT("no"));
 
 	return Text;
 }

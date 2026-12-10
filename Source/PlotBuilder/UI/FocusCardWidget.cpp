@@ -10,6 +10,7 @@
 #include "Components/TextBlock.h"
 #include "Contracts/ContractEvaluator.h"
 #include "Contracts/MissionBinding.h"
+#include "Contracts/MissionResultSubsystem.h"
 #include "Destruction/DemolitionRules.h"
 #include "Destruction/DemolitionToolData.h"
 #include "Destruction/DurabilityComponent.h"
@@ -52,10 +53,22 @@ void UFocusCardWidget::NativeTick(const FGeometry& MyGeometry, const float InDel
 	{
 		Card->SetVisibility(ESlateVisibility::Collapsed);
 		LastKey.Reset();
+		bReportedSeen = false;
 		return;
 	}
 
 	Card->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+
+	// A card on screen is a card read: the initiation lists it as a step, and no state of the level says it happened. Told once each time the
+	// card appears, so a mission that starts again (the counters are reset) hears about the next one.
+	if (!bReportedSeen)
+	{
+		if (UMissionResultSubsystem* Result = UMissionResultSubsystem::Get(this))
+		{
+			Result->RecordFocusCardSeen();
+			bReportedSeen = true;
+		}
+	}
 
 	const FString Key = FString::Printf(TEXT("%s|%s|%s|%d|%s|%d|%s|%d|%s|%d|%s|%s|%d|%d|%d|%p"),
 		*View.Name, *View.Sub, *View.StateText, static_cast<int32>(View.StateTone), *View.FillText, static_cast<int32>(View.bShowBar),
