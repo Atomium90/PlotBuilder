@@ -113,7 +113,8 @@ void UDebriefWidget::ShowReport(const FDebriefResult& Result, const FNotebookDat
 	{
 		for (const FNotebookSection& Section : Notebook.Sections)
 		{
-			if (Section.Kind == ENotebookSection::Furniture)
+			// The furniture has its own box. A section with no summary is a guide, not a term of the contract (the steps of the initiation).
+			if (Section.Kind == ENotebookSection::Furniture || Section.SummaryName.IsEmpty())
 			{
 				continue;
 			}

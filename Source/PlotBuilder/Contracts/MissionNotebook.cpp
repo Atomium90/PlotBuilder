@@ -22,10 +22,11 @@ FString FNotebookData::ToString() const
 
 		for (const FNotebookLine& Line : Section.Lines)
 		{
-			Text += FString::Printf(TEXT("\n    [%s] %s: %s%s"),
+			Text += FString::Printf(TEXT("\n    [%s] %s: %s%s%s"),
 				*StaticEnum<ENotebookState>()->GetNameStringByValue(static_cast<int64>(Line.Status)),
 				*Line.Name, *Line.State,
-				Line.Damage >= 0.f ? *FString::Printf(TEXT(" (bar %s)"), *NotebookPercent(Line.Damage)) : TEXT(""));
+				Line.Damage >= 0.f ? *FString::Printf(TEXT(" (bar %s)"), *NotebookPercent(Line.Damage)) : TEXT(""),
+				Line.bNext ? TEXT("  <- next") : TEXT(""));
 		}
 	}
 
@@ -60,6 +61,79 @@ FNotebookData MissionNotebook::Build(const FContractDefinition& Contract, const 
 	FNotebookData Data;
 	Data.Contract = Contract;
 	Data.Completion = UContractEvaluator::ComputeCompletion(Snapshot);
+
+	// The steps of the initiation (GDD §6.6), first on the page. Each line is ticked by its own fact and in any order. None of them is read by
+	// bJobComplete below: a player can finish the contract and leave without one, the steps only say what is worth trying.
+	if (Contract.bInitiation)
+	{
+		FNotebookSection& Section = Data.Sections.AddDefaulted_GetRef();
+		Section.Kind = ENotebookSection::Initiation;
+		Section.Title = TEXT("Initiation");
+
+		// No SummaryName: the steps are a guide, not a term of the contract, so the leave-the-site card and the debrief leave the section out.
+		const auto AddStep = [&Section](const TCHAR* Name, const TCHAR* ToDo, const TCHAR* Done, bool bDone)
+		{
+			FNotebookLine& Line = Section.Lines.AddDefaulted_GetRef();
+			Line.Name = Name;
+			Line.Status = bDone ? ENotebookState::Done : ENotebookState::Todo;
+			Line.State = bDone ? Done : ToDo;
+		};
+
+		AddStep(TEXT("Strike a partition"), TEXT("With the sledgehammer"), TEXT("Done"), Snapshot.bPartitionHit);
+		AddStep(TEXT("Read the focus card"), TEXT("Aim at a piece"), TEXT("Done"), Snapshot.bFocusCardSeen);
+
+		// The furniture step only exists when the contract has a piece to hand back. Handed back means every piece is in the client zone.
+		if (!Snapshot.Salvage.IsEmpty())
+		{
+			bool bAllDelivered = true;
+			bool bAnyLost = false;
+			bool bAnyCarried = false;
+
+			for (const FSalvageResult& Item : Snapshot.Salvage)
+			{
+				bAllDelivered = bAllDelivered && Item.bDelivered;
+				bAnyLost = bAnyLost || Item.bDestroyed;
+				bAnyCarried = bAnyCarried || Item.bCarried;
+			}
+
+			AddStep(TEXT("Hand back the furniture"), TEXT("To the client zone"), TEXT("Delivered"), bAllDelivered);
+
+			// A piece that was destroyed cannot be handed back any more, a piece in the hands is on its way.
+			FNotebookLine& Furniture = Section.Lines.Last();
+
+			if (!bAllDelivered && bAnyLost)
+			{
+				Furniture.Status = ENotebookState::Lost;
+				Furniture.State = TEXT("Destroyed");
+			}
+			else if (!bAllDelivered && bAnyCarried)
+			{
+				Furniture.Status = ENotebookState::Carried;
+				Furniture.State = TEXT("In your hands");
+			}
+		}
+
+		AddStep(TEXT("Bring down a load-bearing wall"), TEXT("Then step back at the warning"), TEXT("Down"), Snapshot.bBearingWallDown);
+		AddStep(TEXT("Leave by the truck"), TEXT("When you are done"), TEXT("Done"), Snapshot.bLeftByTruck);
+
+		int32 DoneCount = 0;
+		bool bNextFound = false;
+
+		for (FNotebookLine& Line : Section.Lines)
+		{
+			DoneCount += Line.Status == ENotebookState::Done ? 1 : 0;
+
+			// The step to point at is the first one that can still be done: a lost one cannot.
+			if (!bNextFound && (Line.Status == ENotebookState::Todo || Line.Status == ENotebookState::Carried))
+			{
+				Line.bNext = true;
+				bNextFound = true;
+			}
+		}
+
+		Section.Count = FString::Printf(TEXT("%d / %d"), DoneCount, Section.Lines.Num());
+		Section.Status = DoneCount == Section.Lines.Num() ? ENotebookState::Ok : ENotebookState::Todo;
+	}
 
 	// The furniture the client asked for.
 	if (!Snapshot.Salvage.IsEmpty())

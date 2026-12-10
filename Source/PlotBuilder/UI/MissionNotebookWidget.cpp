@@ -215,6 +215,12 @@ void ULeaveConfirmWidget::Show(const FNotebookData& Data, const FSimpleDelegate&
 
 	for (const FNotebookSection& Section : Data.Sections)
 	{
+		// A section with no summary is a guide, not a term of the contract (the steps of the initiation): the card leaves it out.
+		if (Section.SummaryName.IsEmpty())
+		{
+			continue;
+		}
+
 		if (UDebriefLineWidget* Row = CreateWidget<UDebriefLineWidget>(this, RowClass))
 		{
 			Row->SetPlain(Section.SummaryName, Section.Summary, Section.Status);

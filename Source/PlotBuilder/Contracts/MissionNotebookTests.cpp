@@ -238,4 +238,289 @@ bool FPBNotebookRoomNameTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+namespace PBNotebookTests
+{
+	FContractDefinition MakeInitiation()
+	{
+		FContractDefinition Contract;
+		Contract.bInitiation = true;
+		return Contract;
+	}
+
+	/** The section of the steps of the initiation, or nullptr. */
+	const FNotebookSection* StepsOf(const FNotebookData& Data)
+	{
+		return Data.FindSection(ENotebookSection::Initiation);
+	}
+
+	/** How many lines of the steps are ticked. */
+	int32 DoneSteps(const FNotebookSection& Section)
+	{
+		int32 Done = 0;
+
+		for (const FNotebookLine& Line : Section.Lines)
+		{
+			Done += Line.Status == ENotebookState::Done ? 1 : 0;
+		}
+
+		return Done;
+	}
+
+	/** The index of the line that carries bNext, or INDEX_NONE; -2 when more than one does (it must be one at most). */
+	int32 NextStep(const FNotebookSection& Section)
+	{
+		int32 Found = INDEX_NONE;
+
+		for (int32 Index = 0; Index < Section.Lines.Num(); ++Index)
+		{
+			if (Section.Lines[Index].bNext)
+			{
+				if (Found != INDEX_NONE)
+				{
+					return -2;
+				}
+
+				Found = Index;
+			}
+		}
+
+		return Found;
+	}
+
+	/** A finished house with one piece of furniture still to hand back: the initiation of the GDD, five steps. */
+	FMissionSnapshot MakeInitiationSnapshot()
+	{
+		FMissionSnapshot Snapshot = MakeFinishedHouse();
+		Snapshot.Salvage.Add(MakeItem(TEXT("Sofa"), false, false, false, true));
+		return Snapshot;
+	}
+}
+
+// A normal contract has no steps. The initiation has them, first on the page, with no summary of their own (the leave card and the debrief
+// skip a section with none), and the other sections keep theirs. With one piece of furniture and one zone: steps, furniture, zone.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBNotebookInitiationSectionTest, "PlotBuilder.Contracts.Notebook.InitiationSection", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBNotebookInitiationSectionTest::RunTest(const FString& Parameters)
+{
+	FMissionSnapshot Snapshot = PBNotebookTests::MakeInitiationSnapshot();
+	Snapshot.Zones.Add(PBNotebookTests::MakeZone(TEXT("Garage"), 0.f));
+
+	const FNotebookData Normal = MissionNotebook::Build(FContractDefinition(), Snapshot, FScoringParams());
+	TestNull(TEXT("a normal contract has no steps"), PBNotebookTests::StepsOf(Normal));
+
+	const FNotebookData Data = MissionNotebook::Build(PBNotebookTests::MakeInitiation(), Snapshot, FScoringParams());
+
+	if (!TestEqual(TEXT("steps, furniture, zone"), Data.Sections.Num(), 3))
+	{
+		return false;
+	}
+
+	TestTrue(TEXT("the steps come first"), Data.Sections[0].Kind == ENotebookSection::Initiation);
+	TestTrue(TEXT("then the furniture"), Data.Sections[1].Kind == ENotebookSection::Furniture);
+	TestTrue(TEXT("then the zone"), Data.Sections[2].Kind == ENotebookSection::Zones);
+	TestTrue(TEXT("the steps have no summary"), Data.Sections[0].SummaryName.IsEmpty());
+	TestFalse(TEXT("the furniture keeps its summary"), Data.Sections[1].SummaryName.IsEmpty());
+	TestFalse(TEXT("the zone keeps its summary"), Data.Sections[2].SummaryName.IsEmpty());
+
+	// The order of the GDD: partition, focus card, furniture, load-bearing wall, truck.
+	const FNotebookSection& Steps = Data.Sections[0];
+
+	if (TestEqual(TEXT("five steps with one piece of furniture"), Steps.Lines.Num(), 5))
+	{
+		TestEqual(TEXT("1"), Steps.Lines[0].Name, FString(TEXT("Strike a partition")));
+		TestEqual(TEXT("2"), Steps.Lines[1].Name, FString(TEXT("Read the focus card")));
+		TestEqual(TEXT("3"), Steps.Lines[2].Name, FString(TEXT("Hand back the furniture")));
+		TestEqual(TEXT("4"), Steps.Lines[3].Name, FString(TEXT("Bring down a load-bearing wall")));
+		TestEqual(TEXT("5"), Steps.Lines[4].Name, FString(TEXT("Leave by the truck")));
+	}
+
+	return true;
+}
+
+// Each fact ticks its own line and nothing else, whatever the order. With no fact: 0 / 5. With one fact at a time: that line is Done, the
+// four others are not, and the count reads 1 / 5. The furniture line is ticked by the piece being delivered.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBNotebookInitiationFactsTest, "PlotBuilder.Contracts.Notebook.InitiationFacts", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBNotebookInitiationFactsTest::RunTest(const FString& Parameters)
+{
+	const FContractDefinition Contract = PBNotebookTests::MakeInitiation();
+
+	const FNotebookData None = MissionNotebook::Build(Contract, PBNotebookTests::MakeInitiationSnapshot(), FScoringParams());
+	const FNotebookSection* NoneSteps = PBNotebookTests::StepsOf(None);
+
+	if (!TestNotNull(TEXT("steps with no fact"), NoneSteps))
+	{
+		return false;
+	}
+
+	TestEqual(TEXT("no fact: nothing ticked"), PBNotebookTests::DoneSteps(*NoneSteps), 0);
+	TestEqual(TEXT("no fact: count"), NoneSteps->Count, FString(TEXT("0 / 5")));
+
+	for (int32 Step = 0; Step < 5; ++Step)
+	{
+		FMissionSnapshot Snapshot = PBNotebookTests::MakeInitiationSnapshot();
+
+		switch (Step)
+		{
+		case 0: Snapshot.bPartitionHit = true; break;
+		case 1: Snapshot.bFocusCardSeen = true; break;
+		case 2: Snapshot.Salvage[0].bDelivered = true; break;
+		case 3: Snapshot.bBearingWallDown = true; break;
+		default: Snapshot.bLeftByTruck = true; break;
+		}
+
+		const FNotebookData Data = MissionNotebook::Build(Contract, Snapshot, FScoringParams());
+		const FNotebookSection* Steps = PBNotebookTests::StepsOf(Data);
+
+		if (!TestNotNull(TEXT("steps"), Steps) || !TestEqual(TEXT("five lines"), Steps->Lines.Num(), 5))
+		{
+			return false;
+		}
+
+		TestEqual(*FString::Printf(TEXT("fact %d: one line ticked"), Step), PBNotebookTests::DoneSteps(*Steps), 1);
+		TestTrue(*FString::Printf(TEXT("fact %d: it is its own line"), Step), Steps->Lines[Step].Status == ENotebookState::Done);
+		TestEqual(*FString::Printf(TEXT("fact %d: count"), Step), Steps->Count, FString(TEXT("1 / 5")));
+	}
+
+	return true;
+}
+
+// Three facts out of order (the truck, the wall, the partition) read 3 / 5, and the step to point at is the first one still to do: the
+// focus card (the second line). With the card read and the furniture handed back: 5 / 5, the section is Ok and nothing is pointed at.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBNotebookInitiationNextTest, "PlotBuilder.Contracts.Notebook.InitiationNext", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBNotebookInitiationNextTest::RunTest(const FString& Parameters)
+{
+	const FContractDefinition Contract = PBNotebookTests::MakeInitiation();
+
+	FMissionSnapshot Snapshot = PBNotebookTests::MakeInitiationSnapshot();
+	Snapshot.bLeftByTruck = true;
+	Snapshot.bBearingWallDown = true;
+	Snapshot.bPartitionHit = true;
+
+	const FNotebookData Partial = MissionNotebook::Build(Contract, Snapshot, FScoringParams());
+	const FNotebookSection* PartialSteps = PBNotebookTests::StepsOf(Partial);
+
+	if (!TestNotNull(TEXT("steps"), PartialSteps))
+	{
+		return false;
+	}
+
+	TestEqual(TEXT("count"), PartialSteps->Count, FString(TEXT("3 / 5")));
+	TestEqual(TEXT("the focus card is the next step"), PBNotebookTests::NextStep(*PartialSteps), 1);
+	TestTrue(TEXT("not finished: the section is still to do"), PartialSteps->Status == ENotebookState::Todo);
+
+	Snapshot.bFocusCardSeen = true;
+	const FNotebookData FocusRead = MissionNotebook::Build(Contract, Snapshot, FScoringParams());
+	TestEqual(TEXT("the furniture is the next step"), PBNotebookTests::NextStep(*PBNotebookTests::StepsOf(FocusRead)), 2);
+
+	Snapshot.Salvage[0].bDelivered = true;
+	const FNotebookData Done = MissionNotebook::Build(Contract, Snapshot, FScoringParams());
+	const FNotebookSection* DoneSteps = PBNotebookTests::StepsOf(Done);
+
+	TestEqual(TEXT("count when all done"), DoneSteps->Count, FString(TEXT("5 / 5")));
+	TestEqual(TEXT("no step is pointed at"), PBNotebookTests::NextStep(*DoneSteps), INDEX_NONE);
+	TestTrue(TEXT("the section is Ok"), DoneSteps->Status == ENotebookState::Ok);
+
+	return true;
+}
+
+// The furniture step follows the piece: a destroyed piece cannot be handed back any more (the line reads lost and the pointer moves on to
+// the next step), a piece in the hands is on its way (the line reads carried and is still the next step). With no furniture to hand back
+// there is no such line: four steps, counted out of 4.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBNotebookInitiationFurnitureTest, "PlotBuilder.Contracts.Notebook.InitiationFurniture", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBNotebookInitiationFurnitureTest::RunTest(const FString& Parameters)
+{
+	const FContractDefinition Contract = PBNotebookTests::MakeInitiation();
+
+	// The first two steps done, so the furniture is the first one left.
+	FMissionSnapshot Base = PBNotebookTests::MakeInitiationSnapshot();
+	Base.bPartitionHit = true;
+	Base.bFocusCardSeen = true;
+
+	FMissionSnapshot Carried = Base;
+	Carried.Salvage[0].bCarried = true;
+	const FNotebookData CarriedData = MissionNotebook::Build(Contract, Carried, FScoringParams());
+	const FNotebookSection* CarriedSteps = PBNotebookTests::StepsOf(CarriedData);
+
+	if (TestNotNull(TEXT("carried: steps"), CarriedSteps))
+	{
+		TestTrue(TEXT("carried: the line reads carried"), CarriedSteps->Lines[2].Status == ENotebookState::Carried);
+		TestEqual(TEXT("carried: the state"), CarriedSteps->Lines[2].State, FString(TEXT("In your hands")));
+		TestEqual(TEXT("carried: still the next step"), PBNotebookTests::NextStep(*CarriedSteps), 2);
+	}
+
+	FMissionSnapshot Lost = Base;
+	Lost.Salvage[0].bDestroyed = true;
+	const FNotebookData LostData = MissionNotebook::Build(Contract, Lost, FScoringParams());
+	const FNotebookSection* LostSteps = PBNotebookTests::StepsOf(LostData);
+
+	if (TestNotNull(TEXT("lost: steps"), LostSteps))
+	{
+		TestTrue(TEXT("lost: the line reads lost"), LostSteps->Lines[2].Status == ENotebookState::Lost);
+		TestEqual(TEXT("lost: the pointer skips it and goes to the wall"), PBNotebookTests::NextStep(*LostSteps), 3);
+		TestEqual(TEXT("lost: it does not count as done"), LostSteps->Count, FString(TEXT("2 / 5")));
+	}
+
+	// No furniture: the same steps without that line, out of 4.
+	FMissionSnapshot Bare = PBNotebookTests::MakeFinishedHouse();
+	const FNotebookData BareData = MissionNotebook::Build(Contract, Bare, FScoringParams());
+	const FNotebookSection* BareSteps = PBNotebookTests::StepsOf(BareData);
+
+	if (TestNotNull(TEXT("bare: steps"), BareSteps) && TestEqual(TEXT("bare: four steps"), BareSteps->Lines.Num(), 4))
+	{
+		TestEqual(TEXT("bare: count"), BareSteps->Count, FString(TEXT("0 / 4")));
+
+		for (const FNotebookLine& Line : BareSteps->Lines)
+		{
+			TestFalse(TEXT("bare: no furniture line"), Line.Name.Contains(TEXT("furniture")));
+		}
+
+		Bare.bPartitionHit = true;
+		Bare.bFocusCardSeen = true;
+		Bare.bBearingWallDown = true;
+		Bare.bLeftByTruck = true;
+		const FNotebookData AllBare = MissionNotebook::Build(Contract, Bare, FScoringParams());
+		TestEqual(TEXT("bare: all four done"), PBNotebookTests::StepsOf(AllBare)->Count, FString(TEXT("4 / 4")));
+	}
+
+	return true;
+}
+
+// The steps never decide whether the job is done: the same snapshot gives the same completion, the same pending furniture and the same
+// bJobComplete with or without them, for a finished house and for one that is not.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBNotebookInitiationJobTest, "PlotBuilder.Contracts.Notebook.InitiationKeepsTheJob", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBNotebookInitiationJobTest::RunTest(const FString& Parameters)
+{
+	FMissionSnapshot Finished = PBNotebookTests::MakeInitiationSnapshot();
+	FMissionSnapshot Unfinished = PBNotebookTests::MakeInitiationSnapshot();
+	Unfinished.TargetDestroyedWeight = 800;
+
+	// The finished house still has its piece to hand back: not complete. Hand it back and it is.
+	for (const FMissionSnapshot* Snapshot : {&Finished, &Unfinished})
+	{
+		const FNotebookData Plain = MissionNotebook::Build(FContractDefinition(), *Snapshot, FScoringParams());
+		const FNotebookData Steps = MissionNotebook::Build(PBNotebookTests::MakeInitiation(), *Snapshot, FScoringParams());
+
+		TestEqual(TEXT("same job state"), Steps.bJobComplete, Plain.bJobComplete);
+		TestEqual(TEXT("same pending furniture"), Steps.PendingFurniture, Plain.PendingFurniture);
+		TestNearlyEqual(TEXT("same completion"), Steps.Completion, Plain.Completion, 0.0001f);
+	}
+
+	FMissionSnapshot Delivered = Finished;
+	Delivered.Salvage[0].bDelivered = true;
+
+	// All the steps ticked or none: the job state is the same.
+	FMissionSnapshot AllSteps = Delivered;
+	AllSteps.bPartitionHit = true;
+	AllSteps.bFocusCardSeen = true;
+	AllSteps.bBearingWallDown = true;
+	AllSteps.bLeftByTruck = true;
+
+	const FNotebookData NoSteps = MissionNotebook::Build(PBNotebookTests::MakeInitiation(), Delivered, FScoringParams());
+	const FNotebookData WithSteps = MissionNotebook::Build(PBNotebookTests::MakeInitiation(), AllSteps, FScoringParams());
+
+	TestTrue(TEXT("a delivered piece and a finished house: complete"), NoSteps.bJobComplete);
+	TestEqual(TEXT("ticking every step changes nothing"), WithSteps.bJobComplete, NoSteps.bJobComplete);
+
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

@@ -29,7 +29,9 @@ enum class ENotebookSection : uint8
 	Furniture,
 	Zones,
 	KeepStanding,
-	ForbiddenTool
+	ForbiddenTool,
+	/** The steps of the initiation contract (GDD §6.6). Listed first, but appended last so the values already serialised stay valid. */
+	Initiation
 };
 
 /** One line of a section: a piece of furniture, a zone, the room to keep, the forbidden tool. */
@@ -55,6 +57,10 @@ struct FNotebookLine
 	/** A piece of furniture: the value the client counts for it over the value it asked for ("300 / 400"), after the health curve. Empty for the other lines. The debrief shows it. */
 	UPROPERTY(BlueprintReadOnly, Category = "Notebook")
 	FString Figure;
+
+	/** The first step of the initiation still to do: the one to point at. False on every other line, and on every line once the steps are done. */
+	UPROPERTY(BlueprintReadOnly, Category = "Notebook")
+	bool bNext = false;
 };
 
 /** A group of lines under one title. */
@@ -73,7 +79,11 @@ struct FNotebookSection
 	UPROPERTY(BlueprintReadOnly, Category = "Notebook")
 	FString Count;
 
-	/** The section in one row, for the leave-the-site card: a name and what it comes to ("Furniture to recover", "2 of 3 delivered, the lamp still to deliver"). */
+	/**
+	 *  The section in one row, for the leave-the-site card: a name and what it comes to ("Furniture to recover", "2 of 3 delivered, the lamp
+	 *  still to deliver"). Empty means the section is a guide, not a term of the contract: the card and the debrief leave it out (the steps
+	 *  of the initiation).
+	 */
 	UPROPERTY(BlueprintReadOnly, Category = "Notebook")
 	FString SummaryName;
 
@@ -139,6 +149,9 @@ namespace MissionNotebook
 	 *  The notebook for Contract against a mission as Snapshot says it stands. The furniture is listed in hands first, then still
 	 *  to do, then delivered, then lost, so the first lines are the useful ones when the list scrolls. Zone damage is worked out
 	 *  with the same function as the report, from Params.
+	 *
+	 *  For the initiation contract the steps come first, five lines in the order of the GDD (four when there is no furniture to hand
+	 *  back), each ticked by its own fact of the Snapshot and in any order. They never change bJobComplete: no step conditions the job.
 	 */
 	FNotebookData Build(const FContractDefinition& Contract, const FMissionSnapshot& Snapshot, const FScoringParams& Params);
 
