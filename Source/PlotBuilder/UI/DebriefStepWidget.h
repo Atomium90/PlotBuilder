@@ -92,6 +92,15 @@ public:
 	/** A line made of words only (the safety events). */
 	void SetPlain(const FString& Name, const FString& State, ENotebookState Status);
 
+	/** Puts the state right after the name instead of at the end of the row. Once, when the line is made. */
+	void SetStateBesideName();
+
+	/** How wide the name is as written now. */
+	float GetNameWidth();
+
+	/** Gives the name at least this width, so that the states of several lines start in one column. */
+	void SetNameWidth(float Width);
+
 protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Line")

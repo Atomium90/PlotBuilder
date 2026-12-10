@@ -7,6 +7,7 @@
 #include "Components/Button.h"
 #include "Components/PanelWidget.h"
 #include "Components/ProgressBar.h"
+#include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Contracts/ClientRow.h"
 #include "Contracts/ContractSubsystem.h"
@@ -39,6 +40,19 @@ void UNotebookSectionWidget::SetSection(const FNotebookSection& Section)
 		return;
 	}
 
+	const bool bSteps = Section.Kind == ENotebookSection::Initiation;
+
+	// The steps of the initiation are few and all shown: the height cap that makes a long list scroll is lifted for them.
+	if (bSteps)
+	{
+		if (USizeBox* LineBox = Cast<USizeBox>(LineHost->GetParent()))
+		{
+			LineBox->ClearMaxDesiredHeight();
+		}
+	}
+
+	const bool bNewLines = Lines.Num() < Section.Lines.Num();
+
 	// Keep the widgets that are still needed: a scrolled list must not jump back to the top twice a second.
 	while (Lines.Num() > Section.Lines.Num())
 	{
@@ -56,11 +70,35 @@ void UNotebookSectionWidget::SetSection(const FNotebookSection& Section)
 
 		LineHost->AddChild(Row);
 		Lines.Add(Row);
+
+		// A step's hint ("With the sledgehammer") reads with its name, not at the far end of the row.
+		if (bSteps)
+		{
+			Row->SetStateBesideName();
+		}
 	}
 
 	for (int32 Index = 0; Index < Lines.Num(); ++Index)
 	{
 		Lines[Index]->SetLine(Section.Lines[Index]);
+	}
+
+	// The hints of the steps start in one column, right after the longest name.
+	if (bSteps && bNewLines)
+	{
+		float Widest = 0.f;
+
+		for (const TObjectPtr<UDebriefLineWidget>& Row : Lines)
+		{
+			Widest = FMath::Max(Widest, Row->GetNameWidth());
+		}
+
+		// A margin on top: the width is measured at a scale of 1, and the text drawn at the screen's scale can come out a little wider.
+		// Every name gets the same width, the longest too, so the column holds.
+		for (const TObjectPtr<UDebriefLineWidget>& Row : Lines)
+		{
+			Row->SetNameWidth(Widest * 1.1f);
+		}
 	}
 }
 

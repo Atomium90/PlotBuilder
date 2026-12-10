@@ -2,6 +2,7 @@
 #include "UIStyle.h"
 #include "Components/Border.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
@@ -141,6 +142,31 @@ void UDebriefLineWidget::SetLine(const FNotebookLine& Line)
 	{
 		NameText->SetColorAndOpacity(FSlateColor(Style->Accent));
 	}
+}
+
+void UDebriefLineWidget::SetStateBesideName()
+{
+	if (UHorizontalBoxSlot* NameSlot = Cast<UHorizontalBoxSlot>(NameText->Slot))
+	{
+		NameSlot->SetSize(FSlateChildSize(ESlateSizeRule::Automatic));
+	}
+
+	if (UHorizontalBoxSlot* StateSlot = Cast<UHorizontalBoxSlot>(StateText->Slot))
+	{
+		StateSlot->SetPadding(FMargin(12.f, 0.f, 0.f, 0.f));
+	}
+}
+
+float UDebriefLineWidget::GetNameWidth()
+{
+	// The line may not have been drawn yet: measure it now.
+	NameText->ForceLayoutPrepass();
+	return static_cast<float>(NameText->GetDesiredSize().X);
+}
+
+void UDebriefLineWidget::SetNameWidth(const float Width)
+{
+	NameText->SetMinDesiredWidth(Width);
 }
 
 void UDebriefLineWidget::SetPlain(const FString& Name, const FString& State, const ENotebookState Status)
