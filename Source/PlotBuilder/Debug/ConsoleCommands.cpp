@@ -517,6 +517,49 @@ static FAutoConsoleCommandWithWorldAndArgs PbReputationCommand(
 		PBDebug::Message(UProgressSubsystem::ReputationMessageKey, 15.f, FColor::Cyan, Text);
 	}));
 
+static FAutoConsoleCommandWithWorldAndArgs PbInitiationCommand(
+	TEXT("pb.Initiation"),
+	TEXT("pb.Initiation [0|1] - prints whether the initiation contract is done. With 1 it is marked done and the board is the normal three offers; with 0 it is to do again and the board is the single initiation offer, if the pool has one. Saved. Draws the board again and prints it. A save written before the flag existed reads 0: use 1 to go on with the normal game. A pool with no initiation contract keeps its normal board, and says so."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UProgressSubsystem* Progress = World ? UProgressSubsystem::Get(World) : nullptr;
+		UContractSubsystem* Contracts = World ? UContractSubsystem::Get(World) : nullptr;
+
+		if (!Progress || !Contracts)
+		{
+			UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Initiation: no progress or contract subsystem (no game instance)"));
+			return;
+		}
+
+		if (!Args.IsEmpty())
+		{
+			Progress->SetInitiationDone(FCString::Atoi(*Args[0]) != 0);
+			Contracts->EnsureFreshOffers();
+		}
+
+		const bool bDone = Progress->IsInitiationDone();
+		const UContractPool* Pool = Contracts->GetPool();
+		const bool bNoDefinition = !bDone && Pool && !Pool->HasInitiationContract();
+
+		FString PoolText = TEXT("no pool loaded yet");
+
+		if (Pool)
+		{
+			PoolText = Pool->HasInitiationContract() ? TEXT("the pool has an initiation contract") : TEXT("the pool has NO initiation contract");
+		}
+
+		const FString Text = FString::Printf(TEXT("Initiation %s | %s | board: %d offer(s)%s"),
+			bDone ? TEXT("done") : TEXT("to do"), *PoolText, Contracts->GetOffers().Num(), bNoDefinition ? TEXT(", the normal board") : TEXT(""));
+
+		UE_LOG(LogPlotBuilder, Log, TEXT("%s"), *Text);
+		PBDebug::Message(UProgressSubsystem::InitiationMessageKey, 15.f, bNoDefinition ? FColor::Orange : FColor::Cyan, Text);
+
+		if (bNoDefinition)
+		{
+			UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Initiation: the initiation is to do but the pool '%s' has no initiation contract (it needs an ArchetypeId and a BasePayout), so the board stays the normal one."), *Pool->GetName());
+		}
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs PbShowOffersCommand(
 	TEXT("pb.ShowOffers"),
 	TEXT("pb.ShowOffers - prints the contract board as it stands (the three offers and the active contract), on screen and in the log. Draws nothing new."),

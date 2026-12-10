@@ -34,6 +34,9 @@ public:
 	/** On-screen message key of the pb.Reputation readout, in the same 7600 block. */
 	static constexpr int32 ReputationMessageKey = 7601;
 
+	/** On-screen message key of the pb.Initiation readout, in the same 7600 block. */
+	static constexpr int32 InitiationMessageKey = 7602;
+
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
 	/** The subsystem of the game instance that owns WorldContext, or nullptr (no world, or a world without a game instance). */
