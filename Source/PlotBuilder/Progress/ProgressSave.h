@@ -135,11 +135,18 @@ public:
 	UPROPERTY(SaveGame)
 	float Reputation = 0.f;
 
+	/**
+	 *  The initiation contract has been settled (GDD §11.3). Until then the board offers that one contract and the PC has no Tools tab.
+	 *  A save written before it existed has no such field and reads false: that player goes through the initiation once.
+	 */
+	UPROPERTY(SaveGame)
+	bool bInitiationDone = false;
+
 	/** The player's home, written when they leave Lvl_Home and restored when they come back (AHomeDirector). */
 	UPROPERTY(SaveGame)
 	FHomeSnapshot Home;
 
-	/** A new game: DefaultMoney, the hands and the sledgehammer, no charges, no parcel, no reputation, no home. */
+	/** A new game: DefaultMoney, the hands and the sledgehammer, no charges, no parcel, no reputation, initiation still to do, no home. */
 	void ResetToDefaults();
 
 	/** Only the tools: the hands and the sledgehammer, no charges. Money, parcel, reputation and home stay. */

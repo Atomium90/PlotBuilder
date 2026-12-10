@@ -70,6 +70,12 @@ public:
 	/** Sets the reputation (never below 0) and saves. Does nothing when the value does not change. Whoever applies a mission's grade works the new value out with UReputationRules::Apply. */
 	void SetReputation(float NewValue);
 
+	/** Whether the initiation contract has been settled (GDD §11.3). False on a new game and on a save written before the flag existed. */
+	bool IsInitiationDone() const;
+
+	/** Sets the flag and saves. Does nothing when it does not change. pb.Initiation sets it by hand; the mission's settlement sets it when the initiation contract is paid. */
+	void SetInitiationDone(bool bDone);
+
 	/** The home as it was left (FHomeSnapshot::bValid is false until a first one is stored). */
 	const FHomeSnapshot& GetHome() const;
 

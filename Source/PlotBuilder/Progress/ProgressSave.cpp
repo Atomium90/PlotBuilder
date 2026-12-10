@@ -10,6 +10,8 @@ void UProgressSave::ResetToDefaults()
 
 	Reputation = 0.f;
 
+	bInitiationDone = false;
+
 	Home = FHomeSnapshot();
 }
 

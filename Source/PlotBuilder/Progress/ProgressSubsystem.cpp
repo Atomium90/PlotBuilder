@@ -141,6 +141,22 @@ void UProgressSubsystem::SetReputation(float NewValue)
 	Persist();
 }
 
+bool UProgressSubsystem::IsInitiationDone() const
+{
+	return Progress->bInitiationDone;
+}
+
+void UProgressSubsystem::SetInitiationDone(bool bDone)
+{
+	if (bDone == Progress->bInitiationDone)
+	{
+		return;
+	}
+
+	Progress->bInitiationDone = bDone;
+	Persist();
+}
+
 const FHomeSnapshot& UProgressSubsystem::GetHome() const
 {
 	return Progress->Home;
@@ -186,8 +202,8 @@ FString UProgressSubsystem::Describe() const
 		? FString::Printf(TEXT("%d pieces, %d props, %d slots"), Home.Pieces.Num(), Home.Props.Num(), Home.Slots.Num())
 		: FString(TEXT("none"));
 
-	return FString::Printf(TEXT("Progress: money %d | reputation %.1f | tools %s | charges %d | parcel %s | home %s | slot %s"),
-		Progress->Money, Progress->Reputation, *FString::Join(Tools, TEXT(", ")), Progress->Charges, Progress->bParcelOwned ? TEXT("owned") : TEXT("not owned"), *HomeText, *SlotName);
+	return FString::Printf(TEXT("Progress: money %d | reputation %.1f | initiation %s | tools %s | charges %d | parcel %s | home %s | slot %s"),
+		Progress->Money, Progress->Reputation, Progress->bInitiationDone ? TEXT("done") : TEXT("to do"), *FString::Join(Tools, TEXT(", ")), Progress->Charges, Progress->bParcelOwned ? TEXT("owned") : TEXT("not owned"), *HomeText, *SlotName);
 }
 
 void UProgressSubsystem::ShowOnScreen(float Seconds) const
