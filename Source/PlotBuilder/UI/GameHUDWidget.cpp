@@ -20,6 +20,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "PlotBuilder.h"
 #include "Progress/ProgressSubsystem.h"
+#include "Progress/ReputationRules.h"
+#include "Progress/ReputationView.h"
 
 const FName UGameHUDWidget::ShopMenuName(TEXT("Shop"));
 const FName UGameHUDWidget::InventoryMenuName(TEXT("Inventory"));
@@ -269,7 +271,10 @@ bool UGameHUDWidget::ShowDebrief(const bool bOnlyIfUnseen)
 	const UProgressSubsystem* Progress = UProgressSubsystem::Get(this);
 	const int32 Balance = Progress ? Progress->GetMoney() : (Source ? Source->GetMoney() : 0);
 
-	DebriefMenu->ShowReport(Result, Notebook, Contracts->FindClient(Notebook.Contract.ClientId), Contracts->GetLastPaid(), Balance, Source && Source->IsInfiniteMoney());
+	// The save already holds the new reputation: the view works the old one out from the change the report carries.
+	const FReputationView Reputation = ReputationView::Build(*Contracts->GetReputationRules(), Contracts->GetReputation(), Result.ReputationDelta);
+
+	DebriefMenu->ShowReport(Result, Notebook, Contracts->FindClient(Notebook.Contract.ClientId), Reputation, Contracts->GetLastPaid(), Balance, Source && Source->IsInfiniteMoney());
 	OpenMenu(DebriefMenuName);
 
 	return true;

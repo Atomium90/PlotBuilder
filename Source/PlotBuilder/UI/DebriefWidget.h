@@ -10,16 +10,18 @@ class UBorder;
 class UDebriefLineWidget;
 class UDebriefStepWidget;
 class UPanelWidget;
+class UProgressBar;
 class UTextBlock;
 class UUIStyle;
 class UWidget;
 struct FClientRow;
+struct FReputationView;
 
 /**
  *  The client's report, shown at the hub when the player comes back from a mission. On the left the waterfall: it starts at the base
  *  payout and walks down, one step per cause, to what is paid, so it is plain where the money was lost. On the right, the cause that
  *  cost the most, the furniture the client asked for with its value, and the other terms of the contract (zones, the room to keep,
- *  the forbidden tool, safety). At the bottom the balance before and after.
+ *  the forbidden tool, safety). At the bottom the balance before and after, and next to it what the mission did to the reputation.
  *
  *  The HUD fills it (UGameHUDWidget::ShowDebrief) and opens it; E, Enter or Escape closes it. The widget Blueprint only lays it out
  *  (the named widgets below are required) and names the two row classes it repeats.
@@ -35,10 +37,10 @@ public:
 
 	/**
 	 *  Fills the screen from a report. Notebook is the final notebook of the mission (it lists the fate of each piece and zone), Client the
-	 *  row of the client (may be null). Paid is what really reached the account, BalanceAfter the account now; with bInfiniteMoney
-	 *  the balance is shown as the infinity sign.
+	 *  row of the client (may be null). Reputation is the reputation after the mission with the change it made. Paid is what really
+	 *  reached the account, BalanceAfter the account now; with bInfiniteMoney the balance is shown as the infinity sign.
 	 */
-	void ShowReport(const FDebriefResult& Result, const FNotebookData& Notebook, const FClientRow* Client, int32 Paid, int32 BalanceAfter, bool bInfiniteMoney);
+	void ShowReport(const FDebriefResult& Result, const FNotebookData& Notebook, const FClientRow* Client, const FReputationView& Reputation, int32 Paid, int32 BalanceAfter, bool bInfiniteMoney);
 
 protected:
 
@@ -99,4 +101,16 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> BalanceAfterText;
+
+	/** What the mission changed ("+13"): green for a gain, red for a loss. The three reputation widgets are optional, a screen laid out without them still works. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ReputationDeltaText;
+
+	/** "Tier 0 · 47 to tier 1", in the accent colour when the mission took the player up a tier. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ReputationChipText;
+
+	/** How far through the current tier. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UProgressBar> ReputationBar;
 };

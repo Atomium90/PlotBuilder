@@ -3,11 +3,14 @@
 #include "Controls/ControlIds.h"
 #include "Components/Border.h"
 #include "Components/PanelWidget.h"
+#include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Contracts/ClientRow.h"
 #include "Contracts/ContractTexts.h"
 #include "Contracts/DebriefView.h"
 #include "Input/Events.h"
+#include "Progress/ReputationView.h"
+#include "UIStyle.h"
 
 namespace
 {
@@ -42,7 +45,7 @@ FReply UDebriefWidget::NativeOnKeyDown(const FGeometry& InGeometry, const FKeyEv
 	return Super::NativeOnKeyDown(InGeometry, InKeyEvent);
 }
 
-void UDebriefWidget::ShowReport(const FDebriefResult& Result, const FNotebookData& Notebook, const FClientRow* Client, const int32 Paid, const int32 BalanceAfter, const bool bInfiniteMoney)
+void UDebriefWidget::ShowReport(const FDebriefResult& Result, const FNotebookData& Notebook, const FClientRow* Client, const FReputationView& Reputation, const int32 Paid, const int32 BalanceAfter, const bool bInfiniteMoney)
 {
 	const FContractDefinition& Contract = Notebook.Contract;
 
@@ -149,4 +152,32 @@ void UDebriefWidget::ShowReport(const FDebriefResult& Result, const FNotebookDat
 	// The account before and after.
 	BalanceBeforeText->SetText(DebriefMoney(BalanceAfter - Paid, bInfiniteMoney));
 	BalanceAfterText->SetText(DebriefMoney(BalanceAfter, bInfiniteMoney));
+
+	// What the mission did to the reputation (GDD §11.3), and how far the next tier is.
+	if (ReputationDeltaText)
+	{
+		ReputationDeltaText->SetText(FText::FromString(Reputation.DeltaText));
+
+		if (Style)
+		{
+			// A change too small to show reads "0", and stays grey whichever way it went.
+			const bool bNoChange = Reputation.DeltaText == TEXT("0");
+			ReputationDeltaText->SetColorAndOpacity(FSlateColor(bNoChange ? Style->TextMuted : (Reputation.Delta > 0.f ? Style->Success : Style->Danger)));
+		}
+	}
+
+	if (ReputationChipText)
+	{
+		ReputationChipText->SetText(FText::FromString(Reputation.ChipText));
+
+		if (Style)
+		{
+			ReputationChipText->SetColorAndOpacity(FSlateColor(Reputation.bTierUp ? Style->Accent : Style->TextMuted));
+		}
+	}
+
+	if (ReputationBar)
+	{
+		ReputationBar->SetPercent(Reputation.TierProgress);
+	}
 }
