@@ -71,15 +71,22 @@ public:
 	bool HasTierOverride() const { return TierOverride >= 0; }
 
 	/**
-	 *  Throws the board away and draws OfferCount new offers. A Seed of 0 or more restarts the random stream from it (the
-	 *  same seed then gives the same offers, for tests); -1 goes on with the stream as it is. Does nothing, with a warning,
-	 *  when there is no pool.
+	 *  Whether the initiation contract has been settled, read from UProgressSubsystem (true when there is none, as in a test that builds the
+	 *  subsystem by hand: a board with no progress behind it is the normal one). Until it is true and when the pool has an initiation
+	 *  contract, the board offers that one contract only.
+	 */
+	bool IsInitiationDone() const;
+
+	/**
+	 *  Throws the board away and draws OfferCount new offers (UContractPool::DrawBoard: the single initiation offer while the initiation
+	 *  is not done). A Seed of 0 or more restarts the random stream from it (the same seed then gives the same offers, for tests);
+	 *  -1 goes on with the stream as it is. Does nothing, with a warning, when there is no pool.
 	 */
 	void RefreshOffers(int32 Seed = -1);
 
 	/**
-	 *  Draws new offers only if the board is empty, a mission has ended since the last draw, or the tier is not the one the
-	 *  board was drawn for (a reputation that crossed a threshold). The hub calls it when it starts.
+	 *  Draws new offers only if the board is empty, a mission has ended since the last draw, the tier is not the one the board was
+	 *  drawn for (a reputation that crossed a threshold), or the initiation was done or undone since. The hub calls it when it starts.
 	 */
 	void EnsureFreshOffers();
 
@@ -163,6 +170,9 @@ private:
 
 	/** The tier of the last draw: a board drawn for another tier than the current one is out of date. */
 	int32 DrawnTier = 0;
+
+	/** Whether the initiation was done at the last draw: a board drawn before it flipped is out of date. */
+	bool bDrawnInitiationDone = true;
 
 	/** The "pool has no reputation rules" warning is given once. */
 	mutable bool bWarnedDefaultRules = false;

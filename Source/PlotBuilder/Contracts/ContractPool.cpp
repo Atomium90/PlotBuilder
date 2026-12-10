@@ -184,3 +184,30 @@ TArray<FContractDefinition> UContractPool::DrawOffers(int32 Count, FRandomStream
 
 	return Offers;
 }
+
+bool UContractPool::HasInitiationContract() const
+{
+	return !InitiationContract.ArchetypeId.IsNone() && InitiationContract.BasePayout > 0;
+}
+
+FContractDefinition UContractPool::MakeInitiationOffer() const
+{
+	FContractDefinition Offer = InitiationContract;
+	Offer.bInitiation = true;
+	Offer.ReputationRequired = 0;
+
+	return Offer;
+}
+
+TArray<FContractDefinition> UContractPool::DrawBoard(bool bInitiationDone, int32 Count, FRandomStream& Stream, int32 MaxTier) const
+{
+	if (!bInitiationDone && HasInitiationContract())
+	{
+		TArray<FContractDefinition> Board;
+		Board.Add(MakeInitiationOffer());
+
+		return Board;
+	}
+
+	return DrawOffers(Count, Stream, MaxTier);
+}

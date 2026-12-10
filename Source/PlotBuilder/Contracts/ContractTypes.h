@@ -103,6 +103,14 @@ struct FContractDefinition
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Contract")
 	int32 ReputationRequired = 0;
 
+	/**
+	 *  This is the initiation contract (GDD §11.3): the fixed first job of a new game. The pool sets it on the one it offers
+	 *  (UContractPool::MakeInitiationOffer), whatever its data says; the settlement reads it to mark the initiation done and the
+	 *  notebook lists the steps of the initiation for it. Not a field to fill in by hand on a drawn template.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Contract")
+	bool bInitiation = false;
+
 	/** The first condition of that type, or nullptr. */
 	const FContractCondition* FindCondition(EConditionType ConditionType) const
 	{

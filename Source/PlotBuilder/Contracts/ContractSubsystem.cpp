@@ -65,6 +65,14 @@ float UContractSubsystem::GetReputation() const
 	return Progress ? Progress->GetReputation() : 0.f;
 }
 
+bool UContractSubsystem::IsInitiationDone() const
+{
+	const UGameInstance* GameInstance = GetGameInstance();
+	const UProgressSubsystem* Progress = GameInstance ? GameInstance->GetSubsystem<UProgressSubsystem>() : nullptr;
+
+	return Progress ? Progress->IsInitiationDone() : true;
+}
+
 int32 UContractSubsystem::GetPlayerTier() const
 {
 	return HasTierOverride() ? TierOverride : GetReputationRules()->TierOf(GetReputation());
@@ -96,7 +104,8 @@ void UContractSubsystem::RefreshOffers(int32 Seed)
 	}
 
 	DrawnTier = GetPlayerTier();
-	Offers = Pool->DrawOffers(OfferCount, OfferStream, DrawnTier);
+	bDrawnInitiationDone = IsInitiationDone();
+	Offers = Pool->DrawBoard(bDrawnInitiationDone, OfferCount, OfferStream, DrawnTier);
 	bOffersStale = false;
 
 	if (Offers.IsEmpty())
@@ -109,7 +118,7 @@ void UContractSubsystem::RefreshOffers(int32 Seed)
 
 void UContractSubsystem::EnsureFreshOffers()
 {
-	if (Pool && (bOffersStale || Offers.IsEmpty() || GetPlayerTier() != DrawnTier))
+	if (Pool && (bOffersStale || Offers.IsEmpty() || GetPlayerTier() != DrawnTier || IsInitiationDone() != bDrawnInitiationDone))
 	{
 		RefreshOffers();
 	}
@@ -188,7 +197,8 @@ FString UContractSubsystem::Describe(const FContractDefinition& Contract)
 		Conditions += FString::Printf(TEXT("%s%s%s"), Conditions.IsEmpty() ? TEXT("") : TEXT(", "), *ConditionEnum->GetNameStringByValue(static_cast<int64>(Condition.Type)), *Detail);
 	}
 
-	return FString::Printf(TEXT("%s | %s | %s | %dx%d cells, %d storey(s) = %.0f m2 | ~%.1f min | pay %d | tier %d | seed %d | %s"),
+	return FString::Printf(TEXT("%s%s | %s | %s | %dx%d cells, %d storey(s) = %.0f m2 | ~%.1f min | pay %d | tier %d | seed %d | %s"),
+		Contract.bInitiation ? TEXT("[initiation] ") : TEXT(""),
 		*Contract.ClientId.ToString(),
 		*StaticEnum<EContractType>()->GetNameStringByValue(static_cast<int64>(Contract.Type)),
 		Contract.ArchetypeId.IsNone() ? TEXT("(level archetype)") : *Contract.ArchetypeId.ToString(),
@@ -199,7 +209,9 @@ FString UContractSubsystem::Describe(const FContractDefinition& Contract)
 
 FString UContractSubsystem::DescribeBoard() const
 {
-	const FString TierText = FString::Printf(TEXT("tier %d%s"), GetPlayerTier(), HasTierOverride() ? TEXT(", forced") : TEXT(""));
+	// A new game whose pool has no initiation contract keeps the normal board: said here, so a missing definition is seen and not guessed.
+	const FString InitiationText = IsInitiationDone() ? FString() : FString::Printf(TEXT(", initiation to do%s"), Pool && !Pool->HasInitiationContract() ? TEXT(" (the pool has none, normal board)") : TEXT(""));
+	const FString TierText = FString::Printf(TEXT("tier %d%s%s"), GetPlayerTier(), HasTierOverride() ? TEXT(", forced") : TEXT(""), *InitiationText);
 
 	if (Offers.IsEmpty())
 	{

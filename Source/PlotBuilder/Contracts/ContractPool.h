@@ -129,6 +129,15 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Reputation")
 	TObjectPtr<UReputationRules> ReputationRules;
 
+	/**
+	 *  The initiation contract (GDD §11.3): one fixed job, written by hand like the offers of a tutorial, with a fixed Seed so the
+	 *  house is the same for every player. It is the only offer of a new game, until it has been settled once. It needs an ArchetypeId
+	 *  and a BasePayout: without them the pool is taken to have none and keeps its normal board (see HasInitiationContract).
+	 *  bInitiation and ReputationRequired are forced when it is offered, so the data cannot get them wrong.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Initiation")
+	FContractDefinition InitiationContract;
+
 	/** The row of that client id, or nullptr (no table, or no such row). */
 	const FClientRow* FindClient(FName ClientId) const;
 
@@ -150,4 +159,20 @@ public:
 	 *  and a pool whose kinds are all at or under MaxTier draws exactly what it drew without the filter.
 	 */
 	TArray<FContractDefinition> DrawOffers(int32 Count, FRandomStream& Stream, int32 MaxTier = TNumericLimits<int32>::Max()) const;
+
+	/**
+	 *  The initiation contract is filled in enough to be offered: an archetype to build and a pay. A pool without it is not broken, it
+	 *  just has no initiation: absent beats a contract that cannot be played, so the board stays the normal one.
+	 */
+	bool HasInitiationContract() const;
+
+	/** InitiationContract as the board shows it: bInitiation set and ReputationRequired 0 (the initiation is open to a player with no reputation), whatever the data says. */
+	FContractDefinition MakeInitiationOffer() const;
+
+	/**
+	 *  What the board shows. While the initiation is not done and the pool has one, that one contract and nothing else, and the
+	 *  stream is left alone (the initiation has no draw to make, so the first normal board after it is the one the stream would have
+	 *  given). Otherwise DrawOffers(Count, Stream, MaxTier).
+	 */
+	TArray<FContractDefinition> DrawBoard(bool bInitiationDone, int32 Count, FRandomStream& Stream, int32 MaxTier = TNumericLimits<int32>::Max()) const;
 };
