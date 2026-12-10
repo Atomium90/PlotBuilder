@@ -79,7 +79,7 @@ FNotebookData MissionNotebook::Build(const FContractDefinition& Contract, const 
 			Line.State = bDone ? Done : ToDo;
 		};
 
-		AddStep(TEXT("Strike a partition"), TEXT("With the sledgehammer"), TEXT("Done"), Snapshot.bPartitionHit);
+		AddStep(TEXT("Strike an interior wall"), TEXT("With the sledgehammer"), TEXT("Done"), Snapshot.bPartitionHit);
 		AddStep(TEXT("Read the focus card"), TEXT("Aim at a piece"), TEXT("Done"), Snapshot.bFocusCardSeen);
 
 		// The furniture step only exists when the contract has a piece to hand back. Handed back means every piece is in the client zone.

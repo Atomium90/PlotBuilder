@@ -326,7 +326,7 @@ bool FPBNotebookInitiationSectionTest::RunTest(const FString& Parameters)
 
 	if (TestEqual(TEXT("five steps with one piece of furniture"), Steps.Lines.Num(), 5))
 	{
-		TestEqual(TEXT("1"), Steps.Lines[0].Name, FString(TEXT("Strike a partition")));
+		TestEqual(TEXT("1"), Steps.Lines[0].Name, FString(TEXT("Strike an interior wall")));
 		TestEqual(TEXT("2"), Steps.Lines[1].Name, FString(TEXT("Read the focus card")));
 		TestEqual(TEXT("3"), Steps.Lines[2].Name, FString(TEXT("Hand back the furniture")));
 		TestEqual(TEXT("4"), Steps.Lines[3].Name, FString(TEXT("Bring down a load-bearing wall")));
