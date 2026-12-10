@@ -129,4 +129,16 @@ bool FPBToolShopParcelTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// The shop is shut until the initiation contract is done, and open in a pool that has no initiation to wait for.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBToolShopInitiationLockTest, "PlotBuilder.Progress.ToolShop.InitiationLock", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBToolShopInitiationLockTest::RunTest(const FString& Parameters)
+{
+	TestFalse(TEXT("shut while the initiation is to do"), ToolShop::CanBuyTool(false, true));
+	TestTrue(TEXT("open once it is done"), ToolShop::CanBuyTool(true, true));
+	TestTrue(TEXT("no initiation in the pool, nothing to wait for"), ToolShop::CanBuyTool(false, false));
+	TestTrue(TEXT("done stays open in a pool that lost its initiation"), ToolShop::CanBuyTool(true, false));
+
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

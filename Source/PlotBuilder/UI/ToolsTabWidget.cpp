@@ -3,6 +3,7 @@
 #include "ToolCardWidget.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/PanelWidget.h"
+#include "Contracts/ContractSubsystem.h"
 #include "Engine/DataTable.h"
 #include "GameFramework/Pawn.h"
 #include "Interaction/HotbarComponent.h"
@@ -94,6 +95,14 @@ void UToolsTabWidget::HandleBuy(const FName ToolId, const int32 Quantity)
 	const FToolOfferRow* Row = Offers ? Offers->FindRow<FToolOfferRow>(ToolId, TEXT("UToolsTabWidget::HandleBuy")) : nullptr;
 
 	if (!Progress || !Hotbar || !Row)
+	{
+		return;
+	}
+
+	// The tab is absent while the shop is shut; the purchase refuses too, so no other way in can slip through.
+	const UContractSubsystem* Contracts = UContractSubsystem::Get(this);
+
+	if (Contracts && !Contracts->CanBuyTools())
 	{
 		return;
 	}

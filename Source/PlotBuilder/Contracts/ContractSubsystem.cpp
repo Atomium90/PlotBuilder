@@ -7,6 +7,7 @@
 #include "PlotBuilder.h"
 #include "Progress/ProgressSubsystem.h"
 #include "Progress/ReputationRules.h"
+#include "Progress/ToolShop.h"
 
 void UContractSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -71,6 +72,11 @@ bool UContractSubsystem::IsInitiationDone() const
 	const UProgressSubsystem* Progress = GameInstance ? GameInstance->GetSubsystem<UProgressSubsystem>() : nullptr;
 
 	return Progress ? Progress->IsInitiationDone() : true;
+}
+
+bool UContractSubsystem::CanBuyTools() const
+{
+	return ToolShop::CanBuyTool(IsInitiationDone(), Pool && Pool->HasInitiationContract());
 }
 
 int32 UContractSubsystem::GetPlayerTier() const

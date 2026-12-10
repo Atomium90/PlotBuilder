@@ -17,8 +17,9 @@ class UWidgetSwitcher;
  *  is a widget of its own in the same switcher (the board, UToolsTabWidget, UParcelTabWidget); this window opens them, and redraws the
  *  balance when one of them made a purchase.
  *
- *  The HUD opens it (ATerminal::Use). It always opens on the Contracts tab with a fresh board. The widget Blueprint only lays it out
- *  (the named widgets below are required).
+ *  The HUD opens it (ATerminal::Use). It always opens on the Contracts tab with a fresh board. The Tools tab is absent until the
+ *  initiation contract is done (UContractSubsystem::CanBuyTools). The widget Blueprint only lays it out (the named widgets below
+ *  are required).
  */
 UCLASS(Abstract)
 class UPCTerminalWidget : public UGameScreenWidget

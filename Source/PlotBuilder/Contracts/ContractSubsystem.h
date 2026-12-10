@@ -77,6 +77,9 @@ public:
 	 */
 	bool IsInitiationDone() const;
 
+	/** Whether the PC sells tools: ToolShop::CanBuyTool with this session's progress and pool. */
+	bool CanBuyTools() const;
+
 	/**
 	 *  Throws the board away and draws OfferCount new offers (UContractPool::DrawBoard: the single initiation offer while the initiation
 	 *  is not done). A Seed of 0 or more restarts the random stream from it (the same seed then gives the same offers, for tests);

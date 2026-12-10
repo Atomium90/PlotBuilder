@@ -63,3 +63,8 @@ FParcelStatus ToolShop::EvaluateParcel(const int32 Price, const bool bOwned, con
 	Status.Fraction = Price > 0 ? FMath::Clamp(static_cast<float>(Money) / static_cast<float>(Price), 0.f, 1.f) : 1.f;
 	return Status;
 }
+
+bool ToolShop::CanBuyTool(const bool bInitiationDone, const bool bHasInitiationContract)
+{
+	return bInitiationDone || !bHasInitiationContract;
+}

@@ -5,6 +5,7 @@
 #include "Components/Button.h"
 #include "Components/TextBlock.h"
 #include "Components/WidgetSwitcher.h"
+#include "Contracts/ContractSubsystem.h"
 #include "GameFramework/Pawn.h"
 #include "Interaction/HotbarComponent.h"
 
@@ -31,6 +32,11 @@ void UPCTerminalWidget::NativeOnInitialized()
 void UPCTerminalWidget::OnScreenOpened()
 {
 	Super::OnScreenOpened();
+
+	// The Tools tab is absent until the initiation contract is done (GDD §6.6), absent rather than greyed out. Set each time the
+	// window opens, which is the only moment it can have changed.
+	const UContractSubsystem* Contracts = UContractSubsystem::Get(this);
+	ToolsTab->SetVisibility(!Contracts || Contracts->CanBuyTools() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 
 	// Always the Contracts tab, with the board as it is now.
 	SelectTab(0);
