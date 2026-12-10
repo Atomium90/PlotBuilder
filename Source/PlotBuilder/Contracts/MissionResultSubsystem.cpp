@@ -350,6 +350,9 @@ bool UMissionResultSubsystem::Settle(FDebriefResult& OutResult)
 		OutResult.ReputationDelta = ReputationAfter - ReputationBefore;
 	}
 
+	// Read before the contract is closed: CompleteActiveContract empties the active contract.
+	const bool bInitiationSettled = bJudged && Contracts->GetActiveContract().bInitiation;
+
 	int32 Due = 0;
 
 	if (Contracts)
@@ -369,6 +372,15 @@ bool UMissionResultSubsystem::Settle(FDebriefResult& OutResult)
 
 		UE_LOG(LogPlotBuilder, Log, TEXT("UMissionResultSubsystem::Settle: quality %.2f, reputation %.1f -> %.1f (%+.1f), tier %d."),
 			OutResult.Quality, ReputationBefore, ReputationAfter, OutResult.ReputationDelta, Rules->TierOf(ReputationAfter));
+	}
+
+	// The initiation is done when the truck leaves, whatever the score: it is paid like any contract and nothing can block it. The board was
+	// already marked stale by CompleteActiveContract, and the flag makes the hub draw the three offers of the first tier.
+	if (bInitiationSettled)
+	{
+		Progress->SetInitiationDone(true);
+
+		UE_LOG(LogPlotBuilder, Log, TEXT("UMissionResultSubsystem::Settle: the initiation contract is settled, the board will offer the normal contracts."));
 	}
 
 	UE_LOG(LogPlotBuilder, Log, TEXT("UMissionResultSubsystem::Settle: payout %d, %d paid.\n%s"), OutResult.Payout, Due, *Text);
