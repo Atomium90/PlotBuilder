@@ -76,6 +76,13 @@ void UMissionBoardWidget::HandleBoardChanged()
 		{
 			BoxSlot->SetPadding(FMargin(Index > 0 ? CardGap * 0.5f : 0.f, 0.f, Index < Offers.Num() - 1 ? CardGap * 0.5f : 0.f, 0.f));
 			BoxSlot->SetVerticalAlignment(VAlign_Top);
+
+			// A card alone (the initiation) takes the whole row and sits in its middle, where the second of three would be.
+			if (Offers.Num() == 1)
+			{
+				BoxSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+				BoxSlot->SetHorizontalAlignment(HAlign_Center);
+			}
 		}
 	}
 

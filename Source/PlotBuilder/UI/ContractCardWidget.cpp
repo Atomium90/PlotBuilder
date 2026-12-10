@@ -66,6 +66,7 @@ void UContractCardWidget::SetContract(const int32 InIndex, const FContractDefini
 
 	bHovered = false;
 	bTaken = false;
+	bFeatured = Contract.bInitiation;
 	RefreshFrame();
 }
 
@@ -84,9 +85,9 @@ void UContractCardWidget::RefreshFrame()
 		return;
 	}
 
-	// Orange when hovered, green once taken, a quiet outline otherwise. The card itself never moves.
-	const FLinearColor Outline = bHovered ? Style->Accent : (bTaken ? Style->Success : Style->SlotBorder);
-	Frame->SetBrush(UUIStyle::MakeRounded(Style->PanelBackground, 14.f, Outline, (bHovered || bTaken) ? 2.f : 1.f));
+	// Orange when hovered, green once taken, a quiet outline otherwise (orange for the initiation offer). The card itself never moves.
+	const FLinearColor Outline = bHovered ? Style->Accent : (bTaken ? Style->Success : (bFeatured ? Style->Accent : Style->SlotBorder));
+	Frame->SetBrush(UUIStyle::MakeRounded(Style->PanelBackground, 14.f, Outline, (bHovered || bTaken || bFeatured) ? 2.f : 1.f));
 
 	HintText->SetText(bHovered ? NSLOCTEXT("Contract", "ClickToTake", "Click to take") : NSLOCTEXT("Contract", "BasePayout", "Base payout"));
 	HintText->SetColorAndOpacity(FSlateColor(bHovered ? Style->Accent : Style->TextMuted));

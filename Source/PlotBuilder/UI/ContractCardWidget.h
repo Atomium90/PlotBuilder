@@ -21,6 +21,7 @@ DECLARE_DELEGATE_TwoParams(FOnContractCardHovered, int32 /*Index*/, bool /*bHove
  *  One offer of the board, as a card: who asks, what kind of job and where, how long and how big, the conditions as chips, and the
  *  base payout. Hovering it tells the board to show its details; clicking it takes the contract. It does not move on hover (a card
  *  that lifted would leave the pointer and flicker): the frame changes colour instead, orange when hovered, green once taken.
+ *  The initiation offer has the orange frame all along: it is the one to take.
  *
  *  The widget Blueprint only lays it out (the named widgets below are required), and names the chip class it repeats.
  */
@@ -112,4 +113,5 @@ private:
 	int32 Index = INDEX_NONE;
 	bool bHovered = false;
 	bool bTaken = false;
+	bool bFeatured = false;
 };
