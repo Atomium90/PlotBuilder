@@ -135,12 +135,25 @@ void UDebriefLineWidget::SetLine(const FNotebookLine& Line)
 		DamageBar->SetPercent(FMath::Max(0.f, Line.Damage));
 		DamageBar->SetVisibility(Line.Damage >= 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
+
+	// The step to try next stands out. SetPlain has just put the name back to its own colour.
+	if (Line.bNext && Style)
+	{
+		NameText->SetColorAndOpacity(FSlateColor(Style->Accent));
+	}
 }
 
 void UDebriefLineWidget::SetPlain(const FString& Name, const FString& State, const ENotebookState Status)
 {
 	NameText->SetText(FText::FromString(Name));
 	StateText->SetText(FText::FromString(State));
+
+	if (!DesignNameColor.IsSet())
+	{
+		DesignNameColor = NameText->GetColorAndOpacity();
+	}
+
+	NameText->SetColorAndOpacity(DesignNameColor.GetValue());
 
 	if (Style)
 	{

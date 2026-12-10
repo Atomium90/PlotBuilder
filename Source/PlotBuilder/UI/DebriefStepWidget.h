@@ -77,7 +77,8 @@ protected:
 
 /**
  *  One line of the right column of the debrief: a piece of furniture, a zone, the forbidden tool, with its state and, for furniture,
- *  the value the client counts for it. The widget Blueprint only lays it out.
+ *  the value the client counts for it. The mission notebook uses it too, and writes the name of the next step of the initiation in the
+ *  accent colour (FNotebookLine::bNext). The widget Blueprint only lays it out.
  */
 UCLASS(Abstract)
 class UDebriefLineWidget : public UUserWidget
@@ -113,4 +114,9 @@ protected:
 	/** A bar under the line for what is damaged (a zone, the room to keep): shown only when the line has a damage share. The notebook uses it. */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UProgressBar> DamageBar;
+
+private:
+
+	/** The colour the Blueprint gives the name, read before the first change: a line the notebook reuses goes back to it. */
+	TOptional<FSlateColor> DesignNameColor;
 };
