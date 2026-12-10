@@ -74,9 +74,9 @@ bool UContractSubsystem::IsInitiationDone() const
 	return Progress ? Progress->IsInitiationDone() : true;
 }
 
-bool UContractSubsystem::CanBuyTools() const
+bool UContractSubsystem::ArePurchasesOpen() const
 {
-	return ToolShop::CanBuyTool(IsInitiationDone(), Pool && Pool->HasInitiationContract());
+	return ToolShop::ArePurchasesOpen(IsInitiationDone(), Pool && Pool->HasInitiationContract());
 }
 
 int32 UContractSubsystem::GetPlayerTier() const

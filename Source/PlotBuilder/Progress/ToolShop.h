@@ -109,8 +109,8 @@ namespace ToolShop
 	FParcelStatus EvaluateParcel(int32 Price, bool bOwned, int32 Money, bool bInfiniteMoney);
 
 	/**
-	 *  Whether the PC sells tools at all: not before the initiation contract is done (GDD §6.6), its Tools tab is then absent.
-	 *  A pool with no initiation contract never offers one, so there is nothing to wait for and the shop is open.
+	 *  Whether the PC sells anything (tools, parcel): not before the initiation contract is done (GDD §6.6), the two tabs are then
+	 *  locked. A pool with no initiation contract never offers one, so there is nothing to wait for and both are open.
 	 */
-	bool CanBuyTool(bool bInitiationDone, bool bHasInitiationContract);
+	bool ArePurchasesOpen(bool bInitiationDone, bool bHasInitiationContract);
 }

@@ -5,6 +5,7 @@
 #include "PCTerminalWidget.generated.h"
 
 class UButton;
+class UInfoTooltipWidget;
 class UMissionBoardWidget;
 class UParcelTabWidget;
 class UTextBlock;
@@ -17,9 +18,9 @@ class UWidgetSwitcher;
  *  is a widget of its own in the same switcher (the board, UToolsTabWidget, UParcelTabWidget); this window opens them, and redraws the
  *  balance when one of them made a purchase.
  *
- *  The HUD opens it (ATerminal::Use). It always opens on the Contracts tab with a fresh board. The Tools tab is absent until the
- *  initiation contract is done (UContractSubsystem::CanBuyTools). The widget Blueprint only lays it out (the named widgets below
- *  are required).
+ *  The HUD opens it (ATerminal::Use). It always opens on the Contracts tab with a fresh board. The Tools and Parcel tabs are locked
+ *  until the initiation contract is done (UContractSubsystem::ArePurchasesOpen). The widget Blueprint only lays it out (the named
+ *  widgets below are required).
  */
 UCLASS(Abstract)
 class UPCTerminalWidget : public UGameScreenWidget
@@ -33,6 +34,14 @@ public:
 protected:
 
 	virtual void NativeOnInitialized() override;
+
+	/** The card shown while the pointer rests on a locked tab. Leave empty for no tooltip. */
+	UPROPERTY(EditDefaultsOnly, Category = "PC")
+	TSubclassOf<UInfoTooltipWidget> TooltipClass;
+
+	/** How faded a locked tab is drawn. */
+	UPROPERTY(EditDefaultsOnly, Category = "PC")
+	float LockedTabOpacity = 0.4f;
 
 	/** The three tab contents, in the order of the tabs: Contracts, Tools, Parcel. */
 	UPROPERTY(meta = (BindWidget))
@@ -81,6 +90,7 @@ private:
 
 	void SelectTab(int32 Index);
 	void RefreshBalance();
+	void SetTabLocked(UButton& Tab, bool bLocked);
 
 	UFUNCTION()
 	void HandleContractsTab();

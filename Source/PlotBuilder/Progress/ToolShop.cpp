@@ -64,7 +64,7 @@ FParcelStatus ToolShop::EvaluateParcel(const int32 Price, const bool bOwned, con
 	return Status;
 }
 
-bool ToolShop::CanBuyTool(const bool bInitiationDone, const bool bHasInitiationContract)
+bool ToolShop::ArePurchasesOpen(const bool bInitiationDone, const bool bHasInitiationContract)
 {
 	return bInitiationDone || !bHasInitiationContract;
 }

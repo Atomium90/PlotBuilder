@@ -77,8 +77,8 @@ public:
 	 */
 	bool IsInitiationDone() const;
 
-	/** Whether the PC sells tools: ToolShop::CanBuyTool with this session's progress and pool. */
-	bool CanBuyTools() const;
+	/** Whether the PC sells anything (tools, parcel): ToolShop::ArePurchasesOpen with this session's progress and pool. */
+	bool ArePurchasesOpen() const;
 
 	/**
 	 *  Throws the board away and draws OfferCount new offers (UContractPool::DrawBoard: the single initiation offer while the initiation

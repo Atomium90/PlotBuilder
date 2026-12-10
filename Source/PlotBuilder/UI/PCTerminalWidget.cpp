@@ -1,4 +1,5 @@
 #include "PCTerminalWidget.h"
+#include "InfoTooltipWidget.h"
 #include "MissionBoardWidget.h"
 #include "ParcelTabWidget.h"
 #include "ToolsTabWidget.h"
@@ -35,10 +36,12 @@ void UPCTerminalWidget::OnScreenOpened()
 {
 	Super::OnScreenOpened();
 
-	// The Tools tab is absent until the initiation contract is done (GDD §6.6), absent rather than greyed out. Set each time the
-	// window opens, which is the only moment it can have changed.
+	// Tools and Parcel are locked until the initiation contract is done (GDD §6.6): greyed out, and hovering says why. Set each
+	// time the window opens, which is the only moment it can have changed.
 	const UContractSubsystem* Contracts = UContractSubsystem::Get(this);
-	ToolsTab->SetVisibility(!Contracts || Contracts->CanBuyTools() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	const bool bLocked = Contracts && !Contracts->ArePurchasesOpen();
+	SetTabLocked(*ToolsTab, bLocked);
+	SetTabLocked(*ParcelTab, bLocked);
 
 	// The same chip as the debrief, with no mission to talk about.
 	if (ReputationText && Contracts)
@@ -50,6 +53,21 @@ void UPCTerminalWidget::OnScreenOpened()
 	SelectTab(0);
 	MissionBoard->Refresh();
 	RefreshBalance();
+}
+
+void UPCTerminalWidget::SetTabLocked(UButton& Tab, const bool bLocked)
+{
+	Tab.SetIsEnabled(!bLocked);
+	Tab.SetRenderOpacity(bLocked ? LockedTabOpacity : 1.f);
+
+	UInfoTooltipWidget* Tooltip = bLocked && TooltipClass ? CreateWidget<UInfoTooltipWidget>(this, TooltipClass) : nullptr;
+
+	if (Tooltip)
+	{
+		Tooltip->SetContent(NSLOCTEXT("PC", "LockedTitle", "Locked"), NSLOCTEXT("PC", "LockedBody", "Finish the initiation contract first."));
+	}
+
+	Tab.SetToolTip(Tooltip);
 }
 
 void UPCTerminalWidget::SelectTab(const int32 Index)

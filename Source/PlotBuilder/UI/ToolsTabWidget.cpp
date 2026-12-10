@@ -99,10 +99,10 @@ void UToolsTabWidget::HandleBuy(const FName ToolId, const int32 Quantity)
 		return;
 	}
 
-	// The tab is absent while the shop is shut; the purchase refuses too, so no other way in can slip through.
+	// The tab is locked while the shop is shut; the purchase refuses too, so no other way in can slip through.
 	const UContractSubsystem* Contracts = UContractSubsystem::Get(this);
 
-	if (Contracts && !Contracts->CanBuyTools())
+	if (Contracts && !Contracts->ArePurchasesOpen())
 	{
 		return;
 	}

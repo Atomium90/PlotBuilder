@@ -5,6 +5,7 @@
 #include "Components/Button.h"
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
+#include "Contracts/ContractSubsystem.h"
 #include "GameFramework/Pawn.h"
 #include "Interaction/HotbarComponent.h"
 #include "Progress/ProgressSubsystem.h"
@@ -95,6 +96,14 @@ void UParcelTabWidget::HandleBuy()
 	UHotbarComponent* Hotbar = ParcelTabFindHotbar(*this);
 
 	if (!Progress || !Hotbar)
+	{
+		return;
+	}
+
+	// The tab is locked until the initiation is done; the purchase refuses too, as for the tools.
+	const UContractSubsystem* Contracts = UContractSubsystem::Get(this);
+
+	if (Contracts && !Contracts->ArePurchasesOpen())
 	{
 		return;
 	}
