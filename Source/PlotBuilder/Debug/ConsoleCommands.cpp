@@ -27,6 +27,7 @@
 #include "Progress/ReputationRules.h"
 #include "Progress/ReputationView.h"
 #include "Props/PhysicsProp.h"
+#include "Title/TitleDirector.h"
 #include "UI/GameHUDWidget.h"
 #include "Player/PlayerCharacter.h"
 #include "Interaction/HotbarComponent.h"
@@ -799,6 +800,22 @@ static FAutoConsoleCommandWithWorldAndArgs PbClearContractCommand(
 		}
 
 		UE_LOG(LogPlotBuilder, Warning, TEXT("pb.ClearContract: no contract subsystem (no game instance)"));
+	}));
+
+static FAutoConsoleCommandWithWorldAndArgs PbTitleSeedCommand(
+	TEXT("pb.TitleSeed"),
+	TEXT("pb.TitleSeed <seed> - on the title screen's level, rebuilds the ground and the house from that seed, to pick the one to keep on the director (HouseSeed)."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		ATitleDirector* Title = World ? ATitleDirector::Find(World) : nullptr;
+
+		if (!Title || Args.Num() == 0)
+		{
+			UE_LOG(LogPlotBuilder, Warning, TEXT("pb.TitleSeed: needs a seed, on a level with an ATitleDirector"));
+			return;
+		}
+
+		Title->BuildScene(FCString::Atoi(*Args[0]));
 	}));
 
 static FAutoConsoleCommandWithWorldAndArgs PbGenerateGroundCommand(
