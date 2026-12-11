@@ -40,6 +40,9 @@ public:
 	/** How many settings differ from their default (the number on the rail). */
 	int32 CountChanged() const;
 
+	/** Shows or removes the "Start a new game" line. The title screen removes it: it has its own New game button. */
+	void SetNewGameOffered(bool bOffered);
+
 	/** Fired when the values changed: the rail's number reads it again. */
 	FSimpleMulticastDelegate OnListChanged;
 

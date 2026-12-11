@@ -18,8 +18,6 @@ public class PlotBuilder : ModuleRules
 			// The user settings of Enhanced Input (key remapping) return their failures as gameplay tag containers.
 			"GameplayTags",
 
-			// UGameMapsSettings: the pause menu's way back to the warehouse opens the project's default map.
-			"EngineSettings",
 			"UMG",
 			"Slate",
 			"SlateCore"

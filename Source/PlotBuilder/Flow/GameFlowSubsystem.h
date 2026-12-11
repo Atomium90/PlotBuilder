@@ -20,7 +20,7 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FOnGameFlowChanged, EGameFlowState /*Old*/,
  *  It only says where the player is. It locks nothing: what a map allows is still the three independent switches of the player
  *  (the belt lock, building, destruction), which a map sets on its own.
  */
-UCLASS()
+UCLASS(Config = Game)
 class UGameFlowSubsystem : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
@@ -52,6 +52,12 @@ public:
 	 */
 	void StartNewGame();
 
+	/** Opens the warehouse (WarehouseMap) and hands the input back to the game, whatever screen asked for the trip. */
+	void OpenWarehouse();
+
+	/** Opens the title screen (TitleMap). Whoever leaves a level that has something to keep sends UProgressSubsystem::OnBeforeLevelChange first. */
+	void OpenTitle();
+
 	/** One line: the state and the facts it was worked out from. */
 	FString Describe() const;
 
@@ -65,6 +71,16 @@ private:
 
 	/** How often the facts are read. A quarter of a second is far below what a player can tell, and cheap enough to ask for the actors of a class. */
 	static constexpr float PollSeconds = 0.25f;
+
+	/**
+	 *  The two maps the code travels to by name (every other trip is set on a travel point of a level). The project's default map cannot
+	 *  say where the warehouse is: it is the map the game starts on, which is the title. Config, so a renamed map is a line of DefaultGame.ini.
+	 */
+	UPROPERTY(Config)
+	FString WarehouseMap = TEXT("/Game/Maps/Lvl_Hub");
+
+	UPROPERTY(Config)
+	FString TitleMap = TEXT("/Game/Maps/Lvl_Title");
 
 	bool HandlePoll(float DeltaTime);
 

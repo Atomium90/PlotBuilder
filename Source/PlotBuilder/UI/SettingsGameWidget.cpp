@@ -82,6 +82,15 @@ int32 USettingsGameWidget::CountChanged() const
 	return Settings ? Settings->CountGameChanged() : 0;
 }
 
+void USettingsGameWidget::SetNewGameOffered(bool bOffered)
+{
+	const ESlateVisibility Shown = bOffered ? ESlateVisibility::Visible : ESlateVisibility::Collapsed;
+
+	// The line and its button are two widgets laid over each other.
+	NewGameRow->SetVisibility(Shown);
+	NewGameButton->SetVisibility(Shown);
+}
+
 void USettingsGameWidget::HandleSettingsChanged()
 {
 	Refresh();

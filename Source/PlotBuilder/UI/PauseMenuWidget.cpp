@@ -16,13 +16,10 @@
 #include "Engine/GameInstance.h"
 #include "Flow/GameFlowSubsystem.h"
 #include "GameHUDWidget.h"
-#include "GameMapsSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "Home/HomeDirector.h"
 #include "Input/Events.h"
-#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
-#include "Misc/PackageName.h"
 #include "Progress/ProgressSubsystem.h"
 
 UPauseMenuWidget::UPauseMenuWidget(const FObjectInitializer& ObjectInitializer)
@@ -75,9 +72,9 @@ void UPauseMenuWidget::NativeOnInitialized()
 		NotebookButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleNotebook);
 	}
 
-	if (CreditsButton)
+	if (MainMenuButton)
 	{
-		CreditsButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleCredits);
+		MainMenuButton->OnClicked.AddUniqueDynamic(this, &UPauseMenuWidget::HandleMainMenu);
 	}
 
 	if (CreditsBackButton)
@@ -115,7 +112,45 @@ void UPauseMenuWidget::OnScreenOpened()
 		Place = PauseRules::EPlace::Hub;
 	}
 
-	// The display card is drawn here: the subsystem says when it opens, counts and closes.
+	ListenToDisplayCard();
+	ApplyPlace();
+	HideConfirm();
+	ShowMenuPage();
+}
+
+void UPauseMenuWidget::OpenFromTitle(ETitlePage Page)
+{
+	bFromTitle = true;
+	ListenToDisplayCard();
+
+	if (GamePage)
+	{
+		GamePage->SetNewGameOffered(false);
+	}
+
+	HideConfirm();
+
+	// The new game questions stand alone over the title, with no page behind them.
+	PageSwitcher->SetVisibility(Page == ETitlePage::NewGame ? ESlateVisibility::Hidden : ESlateVisibility::SelfHitTestInvisible);
+
+	switch (Page)
+	{
+	case ETitlePage::Settings:
+		ShowSettingsPage();
+		break;
+
+	case ETitlePage::Credits:
+		ShowCreditsPage();
+		break;
+
+	case ETitlePage::NewGame:
+		HandleNewGameRequested();
+		break;
+	}
+}
+
+void UPauseMenuWidget::ListenToDisplayCard()
+{
 	if (USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
 	{
 		if (!KeepHandle.IsValid())
@@ -123,31 +158,11 @@ void UPauseMenuWidget::OnScreenOpened()
 			KeepHandle = Settings->OnKeepChanged.AddUObject(this, &UPauseMenuWidget::HandleKeepChanged);
 		}
 	}
-
-	ApplyPlace();
-	HideConfirm();
-	ShowMenuPage();
 }
 
 void UPauseMenuWidget::OnScreenClosed()
 {
-	ControlsPage->OnPageHidden();
-
-	if (VideoPage)
-	{
-		VideoPage->OnPageHidden();
-	}
-
-	if (AudioPage)
-	{
-		AudioPage->OnPageHidden();
-	}
-
-	if (GamePage)
-	{
-		GamePage->OnPageHidden();
-	}
-
+	HideSectionPages();
 	NewGame.Cancel();
 
 	if (USettingsSubsystem* Settings = USettingsSubsystem::Get(this))
@@ -197,6 +212,16 @@ void UPauseMenuWidget::ApplyPlace()
 		NotebookButton->SetIsEnabled(Plan.Notebook == PauseRules::EEntryState::Enabled);
 	}
 
+	if (MainMenuTile)
+	{
+		MainMenuTile->SetVisibility(Plan.MainMenu == PauseRules::EEntryState::Hidden ? ESlateVisibility::Collapsed : ESlateVisibility::SelfHitTestInvisible);
+	}
+
+	if (MainMenuButton)
+	{
+		MainMenuButton->SetIsEnabled(Plan.MainMenu == PauseRules::EEntryState::Enabled);
+	}
+
 	const bool bWarehouseOn = Plan.Warehouse == PauseRules::EEntryState::Enabled;
 	WarehouseButton->SetIsEnabled(bWarehouseOn);
 	WarehouseReasonText->SetVisibility(bWarehouseOn ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
@@ -215,7 +240,7 @@ bool UPauseMenuWidget::IsSettingsOpen() const
 	return PageSwitcher->GetActiveWidgetIndex() == SettingsPageIndex;
 }
 
-void UPauseMenuWidget::ShowMenuPage()
+void UPauseMenuWidget::HideSectionPages()
 {
 	ControlsPage->OnPageHidden();
 
@@ -232,6 +257,18 @@ void UPauseMenuWidget::ShowMenuPage()
 	if (GamePage)
 	{
 		GamePage->OnPageHidden();
+	}
+}
+
+void UPauseMenuWidget::ShowMenuPage()
+{
+	HideSectionPages();
+
+	// Over the title there is no pause column to go back to: leaving a page gives the title back.
+	if (bFromTitle)
+	{
+		OnCloseRequested.Broadcast();
+		return;
 	}
 
 	PageSwitcher->SetActiveWidgetIndex(MenuPageIndex);
@@ -257,22 +294,7 @@ void UPauseMenuWidget::ShowSection(ESection NewSection)
 		NewSection = ESection::Controls;
 	}
 
-	ControlsPage->OnPageHidden();
-
-	if (VideoPage)
-	{
-		VideoPage->OnPageHidden();
-	}
-
-	if (AudioPage)
-	{
-		AudioPage->OnPageHidden();
-	}
-
-	if (GamePage)
-	{
-		GamePage->OnPageHidden();
-	}
+	HideSectionPages();
 
 	Section = NewSection;
 
@@ -356,7 +378,7 @@ bool UPauseMenuWidget::IsCreditsOpen() const
 	return PageSwitcher->GetChildrenCount() > CreditsPageIndex && PageSwitcher->GetActiveWidgetIndex() == CreditsPageIndex;
 }
 
-void UPauseMenuWidget::HandleCredits()
+void UPauseMenuWidget::ShowCreditsPage()
 {
 	if (PageSwitcher->GetChildrenCount() > CreditsPageIndex)
 	{
@@ -413,7 +435,8 @@ void UPauseMenuWidget::FocusSoon()
 
 void UPauseMenuWidget::FocusEntry()
 {
-	if (!IsSettingsOpen() && Confirm == EConfirm::None)
+	// The pause column has an entry to start on. A page or a card, and the pages the title borrows, leave the focus on the screen, which reads Escape.
+	if (!bFromTitle && !IsSettingsOpen() && Confirm == EConfirm::None)
 	{
 		ResumeButton->SetKeyboardFocus();
 	}
@@ -442,7 +465,28 @@ void UPauseMenuWidget::HandleBack()
 
 void UPauseMenuWidget::HandleWarehouse()
 {
-	// Only at home reaches here (the button is disabled elsewhere). The HUD gives the game its input and its clock back first, then the trip goes on.
+	// Only at home reaches here (the button is disabled elsewhere).
+	PrepareToLeaveLevel();
+
+	if (UGameFlowSubsystem* Flow = UGameFlowSubsystem::Get(this))
+	{
+		Flow->OpenWarehouse();
+	}
+}
+
+void UPauseMenuWidget::HandleMainMenu()
+{
+	PrepareToLeaveLevel();
+
+	if (UGameFlowSubsystem* Flow = UGameFlowSubsystem::Get(this))
+	{
+		Flow->OpenTitle();
+	}
+}
+
+void UPauseMenuWidget::PrepareToLeaveLevel()
+{
+	// The HUD gives the game its input and its clock back first, then the trip goes on.
 	OnCloseRequested.Broadcast();
 
 	// The home keeps itself in the save when the level is about to change: the same notice every door sends.
@@ -450,9 +494,6 @@ void UPauseMenuWidget::HandleWarehouse()
 	{
 		Progress->OnBeforeLevelChange.Broadcast();
 	}
-
-	// The warehouse is the project's default map.
-	UGameplayStatics::OpenLevel(this, FName(*FPackageName::ObjectPathToPackageName(UGameMapsSettings::GetGameDefaultMap())));
 }
 
 void UPauseMenuWidget::HandleQuit()
@@ -622,7 +663,9 @@ void UPauseMenuWidget::HideConfirm()
 void UPauseMenuWidget::HandleConfirmNo()
 {
 	// Cancel or Escape on a card of "Start a new game" ends the flow: nothing is erased.
-	if (Confirm == EConfirm::NewGameFirst || Confirm == EConfirm::NewGameSecond)
+	const bool bNewGameCard = Confirm == EConfirm::NewGameFirst || Confirm == EConfirm::NewGameSecond;
+
+	if (bNewGameCard)
 	{
 		NewGame.Cancel();
 	}
@@ -637,6 +680,14 @@ void UPauseMenuWidget::HandleConfirmNo()
 	}
 
 	HideConfirm();
+
+	// Over the title these cards have no page behind them: closing one gives the title back.
+	if (bFromTitle && bNewGameCard)
+	{
+		OnCloseRequested.Broadcast();
+		return;
+	}
+
 	FocusEntry();
 }
 

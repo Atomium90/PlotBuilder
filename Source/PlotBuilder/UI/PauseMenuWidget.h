@@ -21,8 +21,10 @@ class UWidgetSwitcher;
 /**
  *  The pause menu (Escape): a column on the left with the frozen game on the right, and, one click away, the Settings page. It is a
  *  screen of the HUD like the shop or the notebook, and it asks the HUD to stop the game while it is open (bPausesGame). What it offers
- *  depends on where the player is (PauseRules): Back to the warehouse only works at home, the notebook entry only exists in a mission, and
- *  Quit game says what it costs on a confirmation card.
+ *  depends on where the player is (PauseRules): Back to the warehouse only works at home, the notebook entry only exists in a mission, Main
+ *  menu (the title screen) is everywhere but in a mission, and Quit game says what it costs on a confirmation card.
+ *
+ *  The title screen borrows its pages (OpenFromTitle): Settings, Credits and the two questions of a new game, with no pause column.
  *
  *  It owns Escape. One press does one step, the top of the stack first (ControlsRules::ResolveEscape): stop waiting for a key, close the
  *  card, leave Settings, then resume. It is also the one place that sees every key, mouse button and wheel step before its children, so
@@ -32,8 +34,7 @@ class UWidgetSwitcher;
  *  beside its name. Reset section works on the section that is shown. The "Keep these display settings?" card of the Video page is
  *  drawn here, on the confirmation layer: USettingsSubsystem says when it opens, every second of its countdown, and when it closes.
  *
- *  Entries that the first version does not do (Main menu, Credits, the notebook) are greyed tiles drawn by the Blueprint, with their
- *  reason. The widget Blueprint only lays it out. The names below are required unless said otherwise.
+ *  The widget Blueprint only lays it out. The names below are required unless said otherwise.
  */
 UCLASS(Abstract)
 class UPauseMenuWidget : public UGameScreenWidget
@@ -46,6 +47,23 @@ public:
 
 	virtual void OnScreenOpened() override;
 	virtual void OnScreenClosed() override;
+
+	/** What the title screen can open this menu on. */
+	enum class ETitlePage : uint8
+	{
+		Settings,
+		Credits,
+
+		/** The two questions of "Start a new game", with no page behind them. */
+		NewGame
+	};
+
+	/**
+	 *  Opens the menu over the title screen on one page, instead of as the pause menu (OnScreenOpened). Whatever would go back to the
+	 *  pause column (Back, Escape, Cancel on a question) asks to be closed instead (OnCloseRequested), and the Game page does not offer
+	 *  "Start a new game": the title has its own button. The owner shows the widget, and calls OnScreenClosed when it hides it.
+	 */
+	void OpenFromTitle(ETitlePage Page);
 
 protected:
 
@@ -145,13 +163,18 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> GameBadgeText;
 
-	/** The mission notebook entry (a mission only: it opens the notebook) and the Credits entry and its way back. All optional. */
+	/** The mission notebook entry (a mission only: it opens the notebook). Optional. */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UButton> NotebookButton;
 
+	/** Main menu: its tile, absent where it is not offered, and its button. Optional. */
 	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UButton> CreditsButton;
+	TObjectPtr<UWidget> MainMenuTile;
 
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> MainMenuButton;
+
+	/** The way back from the Credits page, which only the title screen opens. Optional. */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UButton> CreditsBackButton;
 
@@ -268,15 +291,26 @@ private:
 	void HandleNotebook();
 
 	UFUNCTION()
-	void HandleCredits();
+	void HandleMainMenu();
 
 	UFUNCTION()
 	void HandleCreditsBack();
 
-	/** "Start a new game..." was pressed on the Game page. */
+	/** "Start a new game..." was pressed, on the Game page or on the title screen. */
 	void HandleNewGameRequested();
 
+	/** The Credits page, when the layout has one. */
+	void ShowCreditsPage();
 	bool IsCreditsOpen() const;
+
+	/** Closes the menu, then lets the level being left keep what it has to (the home saves its house). The caller opens the other map. */
+	void PrepareToLeaveLevel();
+
+	/** The "Keep these display settings?" card is drawn here: the settings subsystem says when it opens, counts and closes. */
+	void ListenToDisplayCard();
+
+	/** Tells every page of the Settings window it is not shown any more. */
+	void HideSectionPages();
 
 	/** The second yes: erases the progress and starts again at the warehouse. */
 	void DoNewGame();
@@ -319,6 +353,9 @@ private:
 	EConfirm Confirm = EConfirm::None;
 	ESection Section = ESection::Controls;
 	SettingsRules::FNewGameFlow NewGame;
+
+	/** Opened by the title screen (OpenFromTitle), not as the pause menu. */
+	bool bFromTitle = false;
 
 	FDelegateHandle KeepHandle;
 };
