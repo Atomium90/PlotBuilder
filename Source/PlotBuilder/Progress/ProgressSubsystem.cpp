@@ -39,6 +39,11 @@ UProgressSubsystem* UProgressSubsystem::Get(const UObject* WorldContext)
 	return GameInstance ? GameInstance->GetSubsystem<UProgressSubsystem>() : nullptr;
 }
 
+bool UProgressSubsystem::HasSave() const
+{
+	return UGameplayStatics::DoesSaveGameExist(SlotName, UserIndex);
+}
+
 int32 UProgressSubsystem::GetMoney() const
 {
 	return Progress->Money;

@@ -24,7 +24,7 @@ bool FPBPausePlaceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-// The notebook is only in a mission (greyed for now), the way back to the warehouse works in the home, is greyed in a mission, and is not offered at the hub.
+// The notebook is only in a mission, the way back to the warehouse works in the home, is greyed in a mission, and is not offered at the hub. Main menu is offered everywhere but in a mission.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBPausePlanTest, "PlotBuilder.Controls.Pause.Plan", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FPBPausePlanTest::RunTest(const FString& Parameters)
 {
@@ -41,6 +41,10 @@ bool FPBPausePlanTest::RunTest(const FString& Parameters)
 	const FEntryPlan Mission = PlanFor(EPlace::Mission);
 	TestTrue(TEXT("mission: the notebook entry works"), Mission.Notebook == EEntryState::Enabled);
 	TestTrue(TEXT("mission: the warehouse is shown, greyed (the way out is the truck)"), Mission.Warehouse == EEntryState::Disabled);
+
+	TestTrue(TEXT("hub: the main menu can be reached"), Hub.MainMenu == EEntryState::Enabled);
+	TestTrue(TEXT("home: the main menu can be reached"), Home.MainMenu == EEntryState::Enabled);
+	TestTrue(TEXT("mission: no main menu at all"), Mission.MainMenu == EEntryState::Hidden);
 
 	return true;
 }

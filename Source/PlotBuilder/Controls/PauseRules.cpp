@@ -30,9 +30,11 @@ namespace PauseRules
 
 		case EPlace::Home:
 			Plan.Warehouse = EEntryState::Enabled;
+			Plan.MainMenu = EEntryState::Enabled;
 			break;
 
 		case EPlace::Hub:
+			Plan.MainMenu = EEntryState::Enabled;
 			break;
 		}
 

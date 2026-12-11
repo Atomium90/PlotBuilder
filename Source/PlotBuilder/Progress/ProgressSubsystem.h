@@ -42,6 +42,9 @@ public:
 	/** The subsystem of the game instance that owns WorldContext, or nullptr (no world, or a world without a game instance). */
 	static UProgressSubsystem* Get(const UObject* WorldContext);
 
+	/** Whether a game is saved: false on a new install, until the first change is written. The title screen offers Continue on it. */
+	bool HasSave() const;
+
 	int32 GetMoney() const;
 
 	/** Sets the money (never below 0) and saves. Does nothing when the amount does not change. */

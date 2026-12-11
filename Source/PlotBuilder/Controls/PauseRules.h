@@ -25,7 +25,7 @@ namespace PauseRules
 		Disabled
 	};
 
-	/** The entries whose state depends on the place. Resume, Settings and Quit are always there, and the greyed placeholders (Main menu, Credits) do not change. */
+	/** The entries whose state depends on the place. Resume, Settings and Quit are always there. */
 	struct FEntryPlan
 	{
 		/** The mission notebook: only in a mission, where the entry opens it (it has its own key too, N). */
@@ -33,6 +33,9 @@ namespace PauseRules
 
 		/** Back to the warehouse: only where it can work. In a mission the way out is the truck, so it is shown greyed with that reason. */
 		EEntryState Warehouse = EEntryState::Hidden;
+
+		/** Main menu, the title screen: from the hub and the home. Never in a mission (GDD §14), where the entry is absent. */
+		EEntryState MainMenu = EEntryState::Hidden;
 	};
 
 	/** What quitting the game does at a place, which is what the confirmation card says. */
