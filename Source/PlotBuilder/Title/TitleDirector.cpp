@@ -2,7 +2,9 @@
 #include "Blueprint/WidgetBlueprintLibrary.h"
 #include "Buildables/BuildablePiece.h"
 #include "Camera/CameraComponent.h"
+#include "Controls/TitleRules.h"
 #include "Environment/MissionGround.h"
+#include "Flow/GameFlowSubsystem.h"
 #include "GameFramework/PlayerController.h"
 #include "Generation/HouseGenerator.h"
 #include "Kismet/GameplayStatics.h"
@@ -28,7 +30,9 @@ void ATitleDirector::BeginPlay()
 	Super::BeginPlay();
 
 	CurrentAngle = StartAngle;
-	BuildScene(HouseSeed);
+
+	UGameFlowSubsystem* Flow = UGameFlowSubsystem::Get(this);
+	BuildScene(TitleRules::SeedForVisit(HouseSeeds, Flow ? Flow->TakeTitleVisit() : 0));
 
 	GetWorldTimerManager().SetTimerForNextTick(this, &ATitleDirector::ShowScreen);
 }

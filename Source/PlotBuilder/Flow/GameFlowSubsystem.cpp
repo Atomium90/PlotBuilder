@@ -17,6 +17,8 @@ void UGameFlowSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
+	TitleVisit = FMath::RandRange(0, 999);
+
 	PollHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UGameFlowSubsystem::HandlePoll), PollSeconds);
 }
 

@@ -58,6 +58,13 @@ public:
 	/** Opens the title screen (TitleMap). Whoever leaves a level that has something to keep sends UProgressSubsystem::OnBeforeLevelChange first. */
 	void OpenTitle();
 
+	/**
+	 *  The number of this visit of the title screen, then counts it. It starts from a number picked at launch, so two launches need
+	 *  not open on the same house, and goes up by one each time: the director of the title takes its house from it. Kept here because
+	 *  the director dies with its level.
+	 */
+	int32 TakeTitleVisit() { return TitleVisit++; }
+
 	/** One line: the state and the facts it was worked out from. */
 	FString Describe() const;
 
@@ -90,4 +97,5 @@ private:
 	FTSTicker::FDelegateHandle PollHandle;
 	EGameFlowState State = EGameFlowState::InHub;
 	FGameFlowFacts Facts;
+	int32 TitleVisit = 0;
 };

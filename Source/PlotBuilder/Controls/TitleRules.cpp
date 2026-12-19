@@ -10,4 +10,9 @@ namespace TitleRules
 
 		return Plan;
 	}
+
+	int32 SeedForVisit(const TArray<int32>& Seeds, int32 Visit)
+	{
+		return Seeds.IsEmpty() ? 1 : Seeds[FMath::Max(Visit, 0) % Seeds.Num()];
+	}
 }

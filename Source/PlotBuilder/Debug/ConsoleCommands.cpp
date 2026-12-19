@@ -804,7 +804,7 @@ static FAutoConsoleCommandWithWorldAndArgs PbClearContractCommand(
 
 static FAutoConsoleCommandWithWorldAndArgs PbTitleSeedCommand(
 	TEXT("pb.TitleSeed"),
-	TEXT("pb.TitleSeed <seed> - on the title screen's level, rebuilds the ground and the house from that seed, to pick the one to keep on the director (HouseSeed)."),
+	TEXT("pb.TitleSeed <seed> - on the title screen's level, rebuilds the ground and the house from that seed, to pick the ones to keep on the director (HouseSeeds)."),
 	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 	{
 		ATitleDirector* Title = World ? ATitleDirector::Find(World) : nullptr;

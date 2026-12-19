@@ -10,12 +10,12 @@ class UCameraComponent;
 class UTitleScreenWidget;
 
 /**
- *  The director of the title screen's level (Lvl_Title, GDD §14): it builds a house from a fixed seed on the mission ground,
+ *  The director of the title screen's level (Lvl_Title, GDD §14): it builds a house from one of its seeds on the mission ground,
  *  turns a camera slowly around it and puts the title screen over the picture. The level has no player pawn (its game mode
  *  gives none): the view looks through this actor, and there is no belt, no building and nothing to break.
  *
  *  The house is built by the same generator and the same ground as a mission, so the title costs no content of its own.
- *  pb.TitleSeed rebuilds them from another seed, to pick the one to keep in HouseSeed.
+ *  Each visit shows the next house of HouseSeeds. pb.TitleSeed rebuilds them from another seed, to pick the ones to keep.
  */
 UCLASS()
 class ATitleDirector : public AActor
@@ -36,9 +36,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title")
 	TObjectPtr<AMissionGround> Ground;
 
-	/** The house of the title is always the same one. */
+	/** The houses of the title, one seed each, picked by hand: each visit shows the next one. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title")
-	int32 HouseSeed = 1;
+	TArray<int32> HouseSeeds = { 1 };
 
 	/** The screen put over the picture (WBP_TitleScreen). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title")
@@ -52,9 +52,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title|Camera")
 	float OrbitHeight = 800.f;
 
-	/** Degrees per second: 4 makes a full turn in a minute and a half. */
+	/** Degrees per second: 3.5 makes a full turn in a little over a minute and a half. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title|Camera")
-	float OrbitSpeed = 4.f;
+	float OrbitSpeed = 3.5f;
 
 	/** Where the turn starts, in degrees. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Title|Camera")

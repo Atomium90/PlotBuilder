@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 
 /**
- *  What the title screen offers, which depends on one thing: whether there is a saved game. There is no widget in here, so the
- *  answers are tested on their own; the screen only draws them.
+ *  What the title screen offers, which depends on one thing: whether there is a saved game, and which house it shows. There is no
+ *  widget and no level in here, so the answers are tested on their own; the screen and its director only use them.
  */
 namespace TitleRules
 {
@@ -18,4 +18,7 @@ namespace TitleRules
 	};
 
 	FEntryPlan PlanFor(bool bHasSave);
+
+	/** The seed of the house of one visit of the title: the seeds in turn, from the first again after the last. 1 with an empty list. */
+	int32 SeedForVisit(const TArray<int32>& Seeds, int32 Visit);
 }

@@ -26,4 +26,20 @@ bool FPBTitlePlanTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Each visit of the title takes the next house of the list, and starts over after the last one.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBTitleSeedTest, "PlotBuilder.Controls.Title.Seeds", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBTitleSeedTest::RunTest(const FString& Parameters)
+{
+	using namespace TitleRules;
+
+	const TArray<int32> Seeds = { 1, 6, 8 };
+	TestEqual(TEXT("first visit: the first house"), SeedForVisit(Seeds, 0), 1);
+	TestEqual(TEXT("second visit: the second house"), SeedForVisit(Seeds, 1), 6);
+	TestEqual(TEXT("third visit: the third house"), SeedForVisit(Seeds, 2), 8);
+	TestEqual(TEXT("fourth visit: back to the first"), SeedForVisit(Seeds, 3), 1);
+	TestEqual(TEXT("no list: seed 1"), SeedForVisit(TArray<int32>(), 4), 1);
+
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
