@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Progress/MilestoneRules.h"
 #include "ProgressSubsystem.generated.h"
 
 class UProgressSave;
@@ -36,6 +37,9 @@ public:
 
 	/** On-screen message key of the pb.Initiation readout, in the same 7600 block. */
 	static constexpr int32 InitiationMessageKey = 7602;
+
+	/** On-screen message key of the pb.Milestones readout, in the same 7600 block. */
+	static constexpr int32 MilestonesMessageKey = 7603;
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 
@@ -81,6 +85,18 @@ public:
 
 	/** Sets the flag and saves. Does nothing when it does not change. pb.Initiation sets it by hand; the mission's settlement sets it when the initiation contract is paid. */
 	void SetInitiationDone(bool bDone);
+
+	/** The ids of the milestones the save has kept (GDD §11.5). The tier milestones are not among them: MilestoneRules::Build reads those from the tier. */
+	const TSet<FName>& GetMilestones() const;
+
+	/**
+	 *  Keeps a milestone and saves. True when it was new, false when it was already kept or is one of the two read from the tier (nothing
+	 *  is kept for those). GrantTool and SetParcelOwned call it themselves; the mission's settlement and the home call it for the others.
+	 */
+	bool GrantMilestone(MilestoneRules::EMilestone Milestone);
+
+	/** Forgets every kept milestone and saves (pb.Milestones 0). */
+	void ClearMilestones();
 
 	/** The home as it was left (FHomeSnapshot::bValid is false until a first one is stored). */
 	const FHomeSnapshot& GetHome() const;

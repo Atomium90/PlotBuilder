@@ -518,6 +518,47 @@ static FAutoConsoleCommandWithWorldAndArgs PbReputationCommand(
 		PBDebug::Message(UProgressSubsystem::ReputationMessageKey, 15.f, FColor::Cyan, Text);
 	}));
 
+static FAutoConsoleCommandWithWorldAndArgs PbMilestonesCommand(
+	TEXT("pb.Milestones"),
+	TEXT("pb.Milestones [0|<id>] - prints the career milestones: how many are reached, the next one and the reached ids. With 0 the kept ones are forgotten (the tier ones follow the reputation: use pb.Reputation). With an id (FirstContract, FirstTool, PerfectMission, FirstJackhammerJob, ParcelBought, HomeVisited) that milestone is kept. Saved."),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		UProgressSubsystem* Progress = World ? UProgressSubsystem::Get(World) : nullptr;
+		UContractSubsystem* Contracts = World ? UContractSubsystem::Get(World) : nullptr;
+
+		if (!Progress || !Contracts)
+		{
+			UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Milestones: no progress or contract subsystem (no game instance)"));
+			return;
+		}
+
+		if (!Args.IsEmpty())
+		{
+			if (Args[0] == TEXT("0"))
+			{
+				Progress->ClearMilestones();
+			}
+			else
+			{
+				const MilestoneRules::EMilestone Milestone = MilestoneRules::FromId(FName(*Args[0]));
+
+				if (Milestone == MilestoneRules::EMilestone::Count || MilestoneRules::IsFromTier(Milestone))
+				{
+					UE_LOG(LogPlotBuilder, Warning, TEXT("pb.Milestones: '%s' is not a milestone that can be kept (the tier ones follow the reputation)."), *Args[0]);
+				}
+				else
+				{
+					Progress->GrantMilestone(Milestone);
+				}
+			}
+		}
+
+		const FString Text = MilestoneRules::Describe(MilestoneRules::Build(Progress->GetMilestones(), Contracts->GetPlayerTier()));
+
+		UE_LOG(LogPlotBuilder, Log, TEXT("%s"), *Text);
+		PBDebug::Message(UProgressSubsystem::MilestonesMessageKey, 15.f, FColor::Cyan, Text);
+	}));
+
 static FAutoConsoleCommandWithWorldAndArgs PbInitiationCommand(
 	TEXT("pb.Initiation"),
 	TEXT("pb.Initiation [0|1] - prints whether the initiation contract is done. With 1 it is marked done and the board is the normal three offers; with 0 it is to do again and the board is the single initiation offer, if the pool has one. Saved. Draws the board again and prints it. A save written before the flag existed reads 0: use 1 to go on with the normal game. A pool with no initiation contract keeps its normal board, and says so."),

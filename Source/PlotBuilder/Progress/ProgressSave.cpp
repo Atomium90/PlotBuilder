@@ -12,6 +12,8 @@ void UProgressSave::ResetToDefaults()
 
 	bInitiationDone = false;
 
+	Milestones.Reset();
+
 	Home = FHomeSnapshot();
 }
 

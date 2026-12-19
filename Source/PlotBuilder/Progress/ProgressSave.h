@@ -142,11 +142,18 @@ public:
 	UPROPERTY(SaveGame)
 	bool bInitiationDone = false;
 
+	/**
+	 *  The career milestones the player has reached and nothing else keeps (GDD §11.5), by id (MilestoneRules::IdOf). The two tier milestones
+	 *  are not in here: they are read from the reputation. A save written before it existed has no such field and reads empty.
+	 */
+	UPROPERTY(SaveGame)
+	TSet<FName> Milestones;
+
 	/** The player's home, written when they leave Lvl_Home and restored when they come back (AHomeDirector). */
 	UPROPERTY(SaveGame)
 	FHomeSnapshot Home;
 
-	/** A new game: DefaultMoney, the hands and the sledgehammer, no charges, no parcel, no reputation, initiation still to do, no home. */
+	/** A new game: DefaultMoney, the hands and the sledgehammer, no charges, no parcel, no reputation, initiation still to do, no milestones, no home. */
 	void ResetToDefaults();
 
 	/** Only the tools: the hands and the sledgehammer, no charges. Money, parcel, reputation and home stay. */

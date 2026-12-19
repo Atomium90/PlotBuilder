@@ -80,6 +80,7 @@ void UProgressSubsystem::GrantTool(FName ToolId)
 	}
 
 	Progress->OwnedTools.Add(ToolId);
+	Progress->Milestones.Add(MilestoneRules::IdOf(MilestoneRules::EMilestone::FirstTool));
 	Persist();
 }
 
@@ -125,6 +126,49 @@ void UProgressSubsystem::SetParcelOwned(bool bOwned)
 	}
 
 	Progress->bParcelOwned = bOwned;
+
+	if (bOwned)
+	{
+		Progress->Milestones.Add(MilestoneRules::IdOf(MilestoneRules::EMilestone::ParcelBought));
+	}
+
+	Persist();
+}
+
+const TSet<FName>& UProgressSubsystem::GetMilestones() const
+{
+	return Progress->Milestones;
+}
+
+bool UProgressSubsystem::GrantMilestone(MilestoneRules::EMilestone Milestone)
+{
+	if (Milestone == MilestoneRules::EMilestone::Count || MilestoneRules::IsFromTier(Milestone))
+	{
+		return false;
+	}
+
+	bool bAlreadyKept = false;
+	Progress->Milestones.Add(MilestoneRules::IdOf(Milestone), &bAlreadyKept);
+
+	if (bAlreadyKept)
+	{
+		return false;
+	}
+
+	UE_LOG(LogPlotBuilder, Log, TEXT("UProgressSubsystem: milestone reached: %s."), *MilestoneRules::IdOf(Milestone).ToString());
+
+	Persist();
+	return true;
+}
+
+void UProgressSubsystem::ClearMilestones()
+{
+	if (Progress->Milestones.IsEmpty())
+	{
+		return;
+	}
+
+	Progress->Milestones.Reset();
 	Persist();
 }
 

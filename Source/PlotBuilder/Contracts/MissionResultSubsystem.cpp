@@ -430,6 +430,27 @@ bool UMissionResultSubsystem::Settle(FDebriefResult& OutResult)
 			OutResult.Quality, ReputationBefore, ReputationAfter, OutResult.ReputationDelta, Rules->TierOf(ReputationAfter));
 	}
 
+	// Career milestones (GDD §11.5) from this report. A settled contract is the first one, a Quality of 1 is the perfect one, and the jackhammer counts
+	// when it worked (a tool with an upkeep is recorded as soon as it does, so ToolUsage holds it). The tier milestones are read from the reputation.
+	if (bJudged)
+	{
+		Progress->GrantMilestone(MilestoneRules::EMilestone::FirstContract);
+
+		if (MilestoneRules::IsPerfect(OutResult.Quality))
+		{
+			Progress->GrantMilestone(MilestoneRules::EMilestone::PerfectMission);
+		}
+
+		for (const FToolUsage& Usage : ToolUsage)
+		{
+			if (Usage.ToolId == FName("Jackhammer") && Usage.ActiveSeconds > 0.f)
+			{
+				Progress->GrantMilestone(MilestoneRules::EMilestone::FirstJackhammerJob);
+				break;
+			}
+		}
+	}
+
 	// The initiation is done when the truck leaves, whatever the score: it is paid like any contract and nothing can block it. The board was
 	// already marked stale by CompleteActiveContract, and the flag makes the hub draw the three offers of the first tier.
 	if (bInitiationSettled)

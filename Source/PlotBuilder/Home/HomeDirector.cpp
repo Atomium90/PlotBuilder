@@ -51,6 +51,9 @@ void AHomeDirector::BeginPlay()
 	if (UProgressSubsystem* Progress = UProgressSubsystem::Get(this))
 	{
 		LeaveHandle = Progress->OnBeforeLevelChange.AddUObject(this, &AHomeDirector::SaveSnapshot);
+
+		// The first visit of the home is a career milestone (GDD §11.5): being here is the whole condition.
+		Progress->GrantMilestone(MilestoneRules::EMilestone::HomeVisited);
 	}
 
 	if (bRestoreOnBeginPlay)
