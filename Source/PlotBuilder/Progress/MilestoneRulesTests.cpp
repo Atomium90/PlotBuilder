@@ -96,4 +96,51 @@ bool FPBMilestonePerfectTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// With FirstContract and FirstTool kept: 2 / 8, the next is the perfect mission, and the list marks two [x], one [>] and five [ ] on eight lines.
+// With all eight reached the text says so and no line is marked [>].
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPBMilestoneTextTest, "PlotBuilder.Milestones.Text", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FPBMilestoneTextTest::RunTest(const FString& Parameters)
+{
+	TSet<FName> Kept;
+	Kept.Add(MilestoneRules::IdOf(EMilestone::FirstContract));
+	Kept.Add(MilestoneRules::IdOf(EMilestone::FirstTool));
+
+	const MilestoneRules::FView View = MilestoneRules::Build(Kept, 0);
+
+	TestEqual(TEXT("count"), MilestoneRules::CountText(View), FString(TEXT("2 / 8")));
+	TestEqual(TEXT("next"), MilestoneRules::NextText(View), FString(TEXT("Next: Finish a contract with a perfect report")));
+
+	TArray<FString> Lines;
+	MilestoneRules::ListText(View).ParseIntoArray(Lines, TEXT("\n"), false);
+
+	TestEqual(TEXT("eight lines"), Lines.Num(), 8);
+
+	int32 Done = 0, Next = 0, Later = 0;
+
+	for (const FString& Line : Lines)
+	{
+		Done += Line.StartsWith(TEXT("[x] ")) ? 1 : 0;
+		Next += Line.StartsWith(TEXT("[>] ")) ? 1 : 0;
+		Later += Line.StartsWith(TEXT("[ ] ")) ? 1 : 0;
+	}
+
+	TestEqual(TEXT("two reached"), Done, 2);
+	TestEqual(TEXT("one next"), Next, 1);
+	TestEqual(TEXT("five later"), Later, 5);
+
+	TSet<FName> All;
+
+	for (uint8 Index = 0; Index < static_cast<uint8>(EMilestone::Count); ++Index)
+	{
+		All.Add(MilestoneRules::IdOf(static_cast<EMilestone>(Index)));
+	}
+
+	const MilestoneRules::FView Full = MilestoneRules::Build(All, 2);
+
+	TestEqual(TEXT("complete: the text says so"), MilestoneRules::NextText(Full), FString(TEXT("Every milestone is reached")));
+	TestFalse(TEXT("complete: no line is marked next"), MilestoneRules::ListText(Full).Contains(TEXT("[>]")));
+
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

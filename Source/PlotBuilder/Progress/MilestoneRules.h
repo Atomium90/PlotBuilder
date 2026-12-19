@@ -65,6 +65,15 @@ namespace MilestoneRules
 	/** Stored is what the save kept, Tier is the board's tier now. */
 	FView Build(const TSet<FName>& Stored, int32 Tier);
 
+	/** "Next: Buy your first tool", or "Every milestone is reached" when there is none left. What the PC shows at the top of its career page. */
+	FString NextText(const FView& View);
+
+	/** "3 / 8". */
+	FString CountText(const FView& View);
+
+	/** One line per milestone, in order: "[x] " reached, "[>] " the next one, "[ ] " the ones after it. What the PC lists. */
+	FString ListText(const FView& View);
+
 	/** One line for the log and pb.Milestones: "3/8, next: ...", then the reached ids. */
 	FString Describe(const FView& View);
 }

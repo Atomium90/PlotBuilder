@@ -105,6 +105,34 @@ namespace MilestoneRules
 		return View;
 	}
 
+	FString NextText(const FView& View)
+	{
+		return View.IsComplete()
+			? NSLOCTEXT("Milestones", "AllReached", "Every milestone is reached").ToString()
+			: FText::Format(NSLOCTEXT("Milestones", "Next", "Next: {0}"), TitleOf(View.Rows[View.NextIndex].Milestone)).ToString();
+	}
+
+	FString CountText(const FView& View)
+	{
+		return FString::Printf(TEXT("%d / %d"), View.ReachedCount, View.Rows.Num());
+	}
+
+	FString ListText(const FView& View)
+	{
+		FString Text;
+
+		for (int32 Index = 0; Index < View.Rows.Num(); ++Index)
+		{
+			const FRow& Row = View.Rows[Index];
+			const TCHAR* Mark = Row.bReached ? TEXT("[x] ") : (Index == View.NextIndex ? TEXT("[>] ") : TEXT("[ ] "));
+
+			Text += (Text.IsEmpty() ? TEXT("") : TEXT("\n"));
+			Text += Mark + TitleOf(Row.Milestone).ToString();
+		}
+
+		return Text;
+	}
+
 	FString Describe(const FView& View)
 	{
 		FString Text = FString::Printf(TEXT("Milestones %d/%d"), View.ReachedCount, View.Rows.Num());
