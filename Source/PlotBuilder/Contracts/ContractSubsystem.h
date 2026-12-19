@@ -4,6 +4,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Contracts/ContractTypes.h"
 #include "Contracts/MissionNotebook.h"
+#include "Progress/MilestoneRules.h"
 #include "ContractSubsystem.generated.h"
 
 class UContractPool;
@@ -55,6 +56,12 @@ public:
 
 	/** The player's reputation, read from UProgressSubsystem (0 when there is none, as in a test that builds the subsystem by hand). */
 	float GetReputation() const;
+
+	/**
+	 *  The career milestones as the PC shows them (GDD §11.5): the ids the save kept and the tier of the reputation. It is the tier of the
+	 *  reputation itself, not the board's, so a tier forced by pb.SetTier does not tick a milestone.
+	 */
+	MilestoneRules::FView GetMilestoneView() const;
 
 	/**
 	 *  The tier the board is drawn for: a kind of contract whose Tier is above it is not offered. It is the tier of the

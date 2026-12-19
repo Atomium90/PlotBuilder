@@ -6,6 +6,7 @@
 
 class UButton;
 class UInfoTooltipWidget;
+class UMilestonesTabWidget;
 class UMissionBoardWidget;
 class UParcelTabWidget;
 class UTextBlock;
@@ -14,9 +15,9 @@ class UWidget;
 class UWidgetSwitcher;
 
 /**
- *  The PC of the office: one window with three tabs, Contracts, Tools and Parcel, and the balance on the right of the tab bar. Each tab
- *  is a widget of its own in the same switcher (the board, UToolsTabWidget, UParcelTabWidget); this window opens them, and redraws the
- *  balance when one of them made a purchase.
+ *  The PC of the office: one window with three tabs, Contracts, Tools and Parcel, a fourth one for the career milestones when the layout has
+ *  it, and the balance on the right of the tab bar. Each tab is a widget of its own in the same switcher (the board, UToolsTabWidget,
+ *  UParcelTabWidget, UMilestonesTabWidget); this window opens them, and redraws the balance when one of them made a purchase.
  *
  *  The HUD opens it (ATerminal::Use). It always opens on the Contracts tab with a fresh board. The Tools and Parcel tabs are locked
  *  until the initiation contract is done (UContractSubsystem::ArePurchasesOpen). The widget Blueprint only lays it out (the named
@@ -43,7 +44,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "PC")
 	float LockedTabOpacity = 0.4f;
 
-	/** The three tab contents, in the order of the tabs: Contracts, Tools, Parcel. */
+	/** The tab contents, in the order of the tabs: Contracts, Tools, Parcel, and Career as the fourth when the layout has it. */
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UWidgetSwitcher> TabSwitcher;
 
@@ -65,6 +66,16 @@ protected:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> ParcelMark;
+
+	/** The Career tab. Optional with its mark and its page: without all three there is no fourth tab (absent beats a tab that does nothing). */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UButton> MilestonesTab;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> MilestonesMark;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UMilestonesTabWidget> MilestonesPage;
 
 	/** The Contracts tab, the first content of the switcher. */
 	UPROPERTY(meta = (BindWidget))
@@ -100,4 +111,7 @@ private:
 
 	UFUNCTION()
 	void HandleParcelTab();
+
+	UFUNCTION()
+	void HandleMilestonesTab();
 };

@@ -1,5 +1,6 @@
 #include "PCTerminalWidget.h"
 #include "InfoTooltipWidget.h"
+#include "MilestonesTabWidget.h"
 #include "MissionBoardWidget.h"
 #include "ParcelTabWidget.h"
 #include "ToolsTabWidget.h"
@@ -19,6 +20,16 @@ void UPCTerminalWidget::NativeOnInitialized()
 	ContractsTab->OnClicked.AddUniqueDynamic(this, &UPCTerminalWidget::HandleContractsTab);
 	ToolsTab->OnClicked.AddUniqueDynamic(this, &UPCTerminalWidget::HandleToolsTab);
 	ParcelTab->OnClicked.AddUniqueDynamic(this, &UPCTerminalWidget::HandleParcelTab);
+
+	if (MilestonesTab && MilestonesPage)
+	{
+		MilestonesTab->OnClicked.AddUniqueDynamic(this, &UPCTerminalWidget::HandleMilestonesTab);
+	}
+	else if (MilestonesTab)
+	{
+		// A tab with no page behind it does nothing: it is hidden rather than left to be clicked.
+		MilestonesTab->SetVisibility(ESlateVisibility::Collapsed);
+	}
 
 	// A purchase changes the money: the balance in the tab bar follows.
 	if (ToolsPage)
@@ -85,6 +96,7 @@ void UPCTerminalWidget::SelectTab(const int32 Index)
 	Mark(ContractsMark, 0);
 	Mark(ToolsMark, 1);
 	Mark(ParcelMark, 2);
+	Mark(MilestonesMark, 3);
 
 	// A tab shows the state of the game as it is when it is picked.
 	if (Index == 1 && ToolsPage)
@@ -94,6 +106,10 @@ void UPCTerminalWidget::SelectTab(const int32 Index)
 	else if (Index == 2 && ParcelPage)
 	{
 		ParcelPage->Refresh();
+	}
+	else if (Index == 3 && MilestonesPage)
+	{
+		MilestonesPage->Refresh();
 	}
 }
 
@@ -121,4 +137,9 @@ void UPCTerminalWidget::HandleToolsTab()
 void UPCTerminalWidget::HandleParcelTab()
 {
 	SelectTab(2);
+}
+
+void UPCTerminalWidget::HandleMilestonesTab()
+{
+	SelectTab(3);
 }

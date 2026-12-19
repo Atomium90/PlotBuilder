@@ -553,7 +553,7 @@ static FAutoConsoleCommandWithWorldAndArgs PbMilestonesCommand(
 			}
 		}
 
-		const FString Text = MilestoneRules::Describe(MilestoneRules::Build(Progress->GetMilestones(), Contracts->GetPlayerTier()));
+		const FString Text = MilestoneRules::Describe(Contracts->GetMilestoneView());
 
 		UE_LOG(LogPlotBuilder, Log, TEXT("%s"), *Text);
 		PBDebug::Message(UProgressSubsystem::MilestonesMessageKey, 15.f, FColor::Cyan, Text);

@@ -79,6 +79,14 @@ bool UContractSubsystem::ArePurchasesOpen() const
 	return ToolShop::ArePurchasesOpen(IsInitiationDone(), Pool && Pool->HasInitiationContract());
 }
 
+MilestoneRules::FView UContractSubsystem::GetMilestoneView() const
+{
+	const UGameInstance* GameInstance = GetGameInstance();
+	const UProgressSubsystem* Progress = GameInstance ? GameInstance->GetSubsystem<UProgressSubsystem>() : nullptr;
+
+	return MilestoneRules::Build(Progress ? Progress->GetMilestones() : TSet<FName>(), GetReputationRules()->TierOf(GetReputation()));
+}
+
 int32 UContractSubsystem::GetPlayerTier() const
 {
 	return HasTierOverride() ? TierOverride : GetReputationRules()->TierOf(GetReputation());
