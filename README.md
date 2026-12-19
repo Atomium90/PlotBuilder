@@ -10,7 +10,8 @@ This README is the entry point: what is playable, the controls, how to run it. T
 
 | Map | What it is |
 |---|---|
-| `Lvl_Hub` | The warehouse: the PC terminal (the board of three contracts, the tools and the parcel to buy), the truck to a mission, the way into the home (it opens once the player owns a parcel) |
+| `Lvl_Title` | Where the game starts: a generated house turns behind Continue, New game, Settings, Credits and Quit. A different house each visit |
+| `Lvl_Hub` | The warehouse: the PC terminal (the board of contracts, the tools and the parcel to buy, and the career milestones; a new game offers one initiation contract first, and nothing is for sale until it is done), the truck to a mission, the way into the home (it opens once the player owns a parcel) |
 | `Lvl_Mission` | A seeded lot with a generated house built from the contract taken at the PC (total, partial or renovation, with its conditions). The tools are the only way to act on it. Leaving by the truck ends the job: the client's report decides the payout, shown at the hub as a debrief |
 | `Lvl_Home` | The player's own plot: Build Mode and paint, kept between visits |
 | `Lvl_DemoTest` | A test map with everything on: the tools, the portance cascade, Build Mode |
@@ -50,7 +51,7 @@ Where the tool belt is locked (the hub), Left and Right Click are the older Grab
 - Unreal Engine 5.8
 - Git LFS required before cloning (`git lfs install`): `.uasset`/`.umap` files are tracked via LFS
 - Open `PlotBuilder.uproject`, generate project files if needed, build
-- Open `Content/Maps/Lvl_Hub` to play the loop (hub, mission, hub), `Lvl_Home` for construction, or `Lvl_DemoTest` for the demolition tools and the portance cascade, and press Play
+- Open `Content/Maps/Lvl_Title` to play the whole game from the title, or `Content/Maps/Lvl_Hub` to play the loop (hub, mission, hub), `Lvl_Home` for construction, or `Lvl_DemoTest` for the demolition tools and the portance cascade, and press Play
 
 ## Repository layout
 
