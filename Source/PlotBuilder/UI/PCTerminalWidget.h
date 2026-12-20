@@ -19,8 +19,8 @@ class UWidgetSwitcher;
  *  it, and the balance on the right of the tab bar. Each tab is a widget of its own in the same switcher (the board, UToolsTabWidget,
  *  UParcelTabWidget, UMilestonesTabWidget); this window opens them, and redraws the balance when one of them made a purchase.
  *
- *  The HUD opens it (ATerminal::Use). It always opens on the Contracts tab with a fresh board. The Tools and Parcel tabs are locked
- *  until the initiation contract is done (UContractSubsystem::ArePurchasesOpen). The widget Blueprint only lays it out (the named
+ *  The HUD opens it (ATerminal::Use). It always opens on the Contracts tab with a fresh board. The Tools, Parcel and Career tabs are
+ *  locked until the initiation contract is done (UContractSubsystem::ArePurchasesOpen); the milestones are kept all the same. The widget Blueprint only lays it out (the named
  *  widgets below are required).
  */
 UCLASS(Abstract)

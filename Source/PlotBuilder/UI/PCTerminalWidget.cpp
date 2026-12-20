@@ -47,12 +47,19 @@ void UPCTerminalWidget::OnScreenOpened()
 {
 	Super::OnScreenOpened();
 
-	// Tools and Parcel are locked until the initiation contract is done (GDD §6.6): greyed out, and hovering says why. Set each
+	// Tools, Parcel and Career are locked until the initiation contract is done (GDD §6.6): greyed out, and hovering says why. Set each
 	// time the window opens, which is the only moment it can have changed.
 	const UContractSubsystem* Contracts = UContractSubsystem::Get(this);
 	const bool bLocked = Contracts && !Contracts->ArePurchasesOpen();
 	SetTabLocked(*ToolsTab, bLocked);
 	SetTabLocked(*ParcelTab, bLocked);
+
+	// The Career tab is locked the same way: its page is not for the first contract. The milestones themselves are kept by the
+	// progress subsystem at their events, whatever the screen shows, so the first contract still counts.
+	if (MilestonesTab && MilestonesPage)
+	{
+		SetTabLocked(*MilestonesTab, bLocked);
+	}
 
 	// The same chip as the debrief, with no mission to talk about.
 	if (ReputationText && Contracts)
